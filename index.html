@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LB2/xJQ1ZaHTDMJ7GCXvwt35QXndFdlWBw0gX1poK5k='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp https://*.supabase.co; connect-src https://*.supabase.co https://mreversegeocoder.gsi.go.jp https://msearch.gsi.go.jp; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NTRQtjFThaBJriVvGYOtFVq7ATB54Ih8RiCDhWibXlc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp https://*.supabase.co; connect-src https://*.supabase.co https://mreversegeocoder.gsi.go.jp https://msearch.gsi.go.jp; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="only light"><meta name="robots" content="noindex"><meta name="referrer" content="strict-origin">
-<meta name="apple-mobile-web-app-title" content="訪問営業"><meta name="mobile-web-app-capable" content="yes">
-<title>VISIONARY HOME 訪問営業管理</title>
+<meta name="apple-mobile-web-app-title" content="VHマップ"><meta name="mobile-web-app-capable" content="yes">
+<title>VHマップ</title>
 <link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
 <style>[hidden]{display:none!important}body{margin:0}
@@ -205,7 +205,7 @@ label.f input,label.f select,label.f textarea{padding:10px;border:1px solid var(
 <header>
   <div class="wrap">
     <div class="top">
-      <div><div class="brand">VISIONARY HOME</div><h1>訪問営業管理</h1></div>
+      <div><div class="brand">VISIONARY HOME</div><h1>VHマップ</h1></div>
       <div class="hr"><div class="me" id="me">接続中…</div><button class="modebtn" id="menu" type="button">メニュー</button></div>
     </div>
     <div class="tabs" role="tablist">
@@ -553,6 +553,8 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 const C={cfg:null,ses:null,rows:new Map(),since:"",members:[],me:null,sub:null,busy:null,timer:0};
 class ApiError extends Error{constructor(status,code,msg){super(msg||code||String(status));this.status=status;this.code=code}}
 
+/* 最初から入れてあるつなぎ先(公開用の番号だけ)。空なら、入力画面を出す */
+const BUILTIN={"url": "https://etgecnmgslanikgkgdba.supabase.co", "key": "sb_publishable_wUpgIcGWn5VFZsPVnyc8-g_nKynYQs0"};
 /* つなぎ先。公開してよい番号(publishable key)だけを受け付け、秘密の番号は断る */
 function checkCfg(url,key){
   url=String(url||"").trim().replace(/\/+$/,"");key=String(key||"").trim();
@@ -640,7 +642,7 @@ async function loadMembers(){C.members=await api("/rest/v1/members?select=uid,em
 
 /* ---------- 最初の設定とログイン ---------- */
 const field=(l,i)=>h("label",{class:"f"},l,i);
-function gate(...k){$("gate").replaceChildren(h("div",{class:"gatebox"},h("div",{class:"brand"},"VISIONARY HOME"),h("h1",{},"訪問営業管理"),...k));$("gate").hidden=false}
+function gate(...k){$("gate").replaceChildren(h("div",{class:"gatebox"},h("div",{class:"brand"},"VISIONARY HOME"),h("h1",{},"VHマップ"),...k));$("gate").hidden=false}
 function showSetup(msg){
   const u=h("input",{id:"g-url",placeholder:"https://○○○.supabase.co",autocapitalize:"off",autocomplete:"off",inputmode:"url"}),k=h("input",{id:"g-key",placeholder:"sb_publishable_…",autocapitalize:"off",autocomplete:"off"}),er=h("p",{class:"err",role:"alert"},msg||"");
   gate(h("p",{},"最初の1回だけ、つなぎ先を入れます。Supabase の画面からコピーして貼ってください。"),
@@ -653,7 +655,7 @@ function showLogin(msg){
     try{await signIn(m.value.trim(),p.value);p.value="";await start()}
     catch(x){er.textContent=x.status===400?"メールアドレスかパスワードが違います":x.status===429?"試した回数が多すぎます。少し待ってください":x.code==="not_listed"?"このアカウントは名簿に入っていません。管理者に追加してもらってください":x.status===404||x.code==="PGRST202"?"データの準備(setup.sql の実行)がまだのようです":"つながりませんでした。電波とつなぎ先を確認してください"}
     b.disabled=false;b.textContent="ログイン";
-  }},field("メールアドレス",m),field("パスワード",p),er,b),h("button",{class:"link",type:"button",onclick:()=>{LS.set("vh-cfg",null);showSetup()}},"つなぎ先を変える"));
+  }},field("メールアドレス",m),field("パスワード",p),er,b),BUILTIN?null:h("button",{class:"link",type:"button",onclick:()=>{LS.set("vh-cfg",null);showSetup()}},"つなぎ先を変える"));
 }
 async function start(){
   C.me=await rpc("join_app");
@@ -668,6 +670,7 @@ addEventListener("online",()=>{if(C.me)pull()});
 async function boot(){
   try{const c=JSON.parse(LS.get("vh-cfg"));const r=c&&checkCfg(c.url,c.key);if(r&&typeof r!=="string")C.cfg=r}catch(e){}
   if(!C.cfg&&/^#join=/.test(location.hash)){try{const j=JSON.parse(atob(location.hash.slice(6))),r=checkCfg(j.u,j.k);if(typeof r!=="string"){C.cfg=r;LS.set("vh-cfg",JSON.stringify(r))}}catch(e){}}
+  if(BUILTIN){const r=checkCfg(BUILTIN.url,BUILTIN.key);if(typeof r!=="string"){if(C.cfg&&C.cfg.url!==r.url)LS.set("vh-ses",null);C.cfg=r}}
   if(/^#join=/.test(location.hash))history.replaceState(null,"",location.pathname);
   if(!C.cfg)return showSetup();
   try{C.ses=JSON.parse(LS.get("vh-ses"))}catch(e){}
@@ -683,11 +686,29 @@ function openMenu(){
     b(document.documentElement.dataset.mode==="dark"?"明るい画面にする":"暗い画面にする",()=>{toggleMode();openMenu()}),
     b("CSVで書き出す",exportCsv),
     adm?b("スタッフの追加・削除",openStaff):null,
+    b("パスワードを変える",openPass),
     b("ログアウト",()=>signOut(),"danger"));
+}
+function openPass(){
+  const f=(id,ac)=>h("input",{id,type:"password",autocomplete:ac}),o=f("w-old","current-password"),n=f("w-new","new-password"),n2=f("w-new2","new-password"),er=h("p",{class:"err",role:"alert"}),b=h("button",{class:"btn primary wide",type:"submit"},"変更する");
+  sheet("パスワードを変える",C.me.email,h("form",{class:"block",onsubmit:async e=>{
+    e.preventDefault();er.textContent="";
+    if(n.value.length<8){er.textContent="新しいパスワードは8文字以上にしてください";return}
+    if(n.value!==n2.value){er.textContent="新しいパスワードが2つの欄で違っています";return}
+    if(n.value===o.value){er.textContent="今と同じパスワードです。別のものにしてください";return}
+    b.disabled=true;b.textContent="変えています…";
+    try{
+      /* 今のパスワードで入り直して本人か確かめてから変える */
+      try{await signIn(C.me.email,o.value)}catch(x){if(x.status===400){er.textContent="今のパスワードが違います";return}throw x}
+      await api("/auth/v1/user",{method:"PUT",body:{password:n.value,current_password:o.value}});
+      closeSheet();toast("パスワードを変えました。ほかの端末では、新しいパスワードで入り直してください");
+    }catch(x){er.textContent=x.code==="same_password"?"今と同じパスワードです。別のものにしてください":x.code==="weak_password"?"推測されやすいパスワードです。もっと長くしてください":x.status===429?"試した回数が多すぎます。少し待ってください":"変えられませんでした。電波を確認して、もう一度押してください"}
+    finally{b.disabled=false;b.textContent="変更する"}
+  }},h("input",{type:"email",autocomplete:"username",value:C.me.email,hidden:true}),field("今のパスワード",o),field("新しいパスワード(8文字以上)",n),field("新しいパスワードをもう一度",n2),er,b));
 }
 async function openStaff(){
   S.inSession=false;try{await loadMembers()}catch(e){toast("名簿を読み込めませんでした");return}
-  const m=h("input",{id:"m-mail",type:"email",autocapitalize:"off",autocomplete:"off"}),n=h("input",{id:"m-name",autocomplete:"off",placeholder:"山田"}),link=location.origin+location.pathname+"#join="+btoa(JSON.stringify({u:C.cfg.url,k:C.cfg.key}));
+  const m=h("input",{id:"m-mail",type:"email",autocapitalize:"off",autocomplete:"off"}),n=h("input",{id:"m-name",autocomplete:"off",placeholder:"山田"}),link=location.origin+location.pathname+(BUILTIN?"":"#join="+btoa(JSON.stringify({u:C.cfg.url,k:C.cfg.key})));
   sheet("スタッフ",`${C.members.length}人`,
     h("div",{class:"block"},C.members.map(x=>h("div",{class:"person"},h("div",{},h("b",{},x.name||"(名前なし)"),h("div",{class:"note",style:"margin:0"},`${x.email}・${x.role==="admin"?"管理者":"スタッフ"}${x.uid?"":"・まだログインしていません"}`)),
       x.uid===S.me?null:h("button",{class:"btn small danger",onclick:async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="本当に外す";return}if(await write(()=>rpc("remove_member",{p_email:x.email}))){toast("名簿から外しました");openStaff()}}},"外す")))),
