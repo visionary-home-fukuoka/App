@@ -236,7 +236,7 @@ label.f input,label.f select,label.f textarea{padding:10px;border:1px solid var(
 <main class="wrap"><div id="mapView"></div><div id="listView" hidden><div class="filters" id="filters"><div class="row"><input class="search" id="q" type="search" placeholder="会社名・担当者・住所・電話で検索"></div><div class="chips" id="wards"></div><div class="chips" id="kinds"></div><div class="chips" id="bizs"></div></div><div class="list" id="list"></div></div><div id="statsView" hidden></div></main>
 <button class="btn primary fab" id="add" hidden>＋ 会社を追加</button><div id="sheetRoot"></div><div id="gate"></div>
 <script>"use strict";
-const VERSION="fc526eb57f1b";
+const VERSION="0b9b659349f7";
 /* データの置き場所(Supabase)とのやりとり。画面側からは S.db / S.user / S.assets / S.dl として使う */
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const C={cfg:null,ses:null,rows:new Map(),since:"",members:[],me:null,sub:null,busy:null,timer:0};
@@ -499,12 +499,18 @@ const rdWidth=p=>{const s=String(p&&p.rnkWidth||"");return/^3m未満/.test(s)?2.
 /* 2=高速・都市高速(緑) 1=国道・県道・幅5.5m以上の道(黄) 0=ほかの道(青) */
 const RCOL=["#5AB4FF","#FFF01F","#0BE85C"];
 const rdKind=(p,w)=>{const e=Object.entries(p||{}),v=e.map(x=>x[1]);if(v.includes("高速自動車国道等")||v.includes("有料")||e.some(([k,x])=>/motorway/i.test(k)&&(String(x)==="1"||x==="高速道路")))return 2;return w>=8||v.includes("国道")||v.includes("主要道路")||v.includes("都道府県道")?1:0};
+/* 路地の中に短く切れて残る黄色(ほかの黄色や緑につながらない120m未満の道)は、青に戻す */
+function tidyRoads(){
+  const e=(a,i)=>Math.round(a[i]*2e7)+","+Math.round(a[i+1]*2e7),n=new Map(),seen=new Set(),m=[];
+  for(const o of RD.t.values())for(const l of o.l||[])if(l.k){const p=e(l.a,0),q=e(l.a,l.a.length-2),id=p+"|"+q;l.p=p;l.q=q;m.push(l);if(seen.has(id))continue;seen.add(id);n.set(p,(n.get(p)||0)+1);n.set(q,(n.get(q)||0)+1)}
+  for(const l of m){if(l.k!==1)continue;let d=0;if(n.get(l.p)<2&&n.get(l.q)<2)for(let i=2;i<l.a.length;i+=2)d+=Math.hypot(l.a[i]-l.a[i-2],l.a[i+1]-l.a[i-1]);else d=1;l.c=d*33400000<120?0:1}
+}
 async function loadRoad(k,o){
   try{
     const r=await fetch(`https://cyberjapandata.gsi.go.jp/xyz/experimental_rdcl/${k}.geojson`);
     if(r.status===404){o.l=[];o.ok=true;return}if(!r.ok)throw 0;
-    const l=[];for(const f of(await r.json()).features||[]){if(f.properties&&f.properties.type==="庭園路")continue;const g=f.geometry||{},w=rdWidth(f.properties),c0=rdKind(f.properties,w);for(const c of g.type==="LineString"?[g.coordinates]:g.type==="MultiLineString"?g.coordinates:[]){const a=[];for(const q of c){const p=toXY(+q[1],+q[0]);if(Number.isFinite(p.x)&&Number.isFinite(p.y))a.push(p.x,p.y)}if(a.length>3)l.push({w,a,c:c0})}}
-    o.l=l;o.ok=true;applySoon();
+    const l=[];for(const f of(await r.json()).features||[]){if(f.properties&&f.properties.type==="庭園路")continue;const g=f.geometry||{},w=rdWidth(f.properties),c0=rdKind(f.properties,w);for(const c of g.type==="LineString"?[g.coordinates]:g.type==="MultiLineString"?g.coordinates:[]){const a=[];for(const q of c){const p=toXY(+q[1],+q[0]);if(Number.isFinite(p.x)&&Number.isFinite(p.y))a.push(p.x,p.y)}if(a.length>3)l.push({w,a,c:c0,k:c0})}}
+    o.l=l;o.ok=true;tidyRoads();applySoon();
   }catch(e){o.bad=Date.now()}
 }
 function drawRoads(){
