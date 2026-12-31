@@ -1,5 +1,905 @@
-<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>check</title><pre id="o">loading</pre><script>
-(async()=>{const o=document.getElementById("o"),n=65536,la=33.5500,ln=130.3480,r=Math.PI/180,X=Math.floor((ln/360+.5)*n),Y=Math.floor((.5-Math.log((1+Math.sin(la*r))/(1-Math.sin(la*r)))/(4*Math.PI))*n),st={},combo={};let first=null,cnt=0,big=[];
-for(let x=X-2;x<=X+2;x++)for(let y=Y-2;y<=Y+2;y++){const q=await fetch(`https://cyberjapandata.gsi.go.jp/xyz/experimental_rdcl/16/${x}/${y}.geojson`);if(!q.ok){st["HTTP"+q.status]=(st["HTTP"+q.status]||0)+1;continue}const j=await q.json();for(const f of j.features){cnt++;if(!first)first=f;const p=f.properties;for(const k in p){st[k]=st[k]||{};const v=typeof p[k]+":"+String(p[k]).slice(0,40);if(Object.keys(st[k]).length<14||st[k][v])st[k][v]=(st[k][v]||0)+1}const c=[p.rdCtg,p.rnkWidth,p.motorway,p.tollSect,p.ftCode].join("|");combo[c]=(combo[c]||0)+1}}
-o.textContent="count "+cnt+"\nFIRST "+JSON.stringify(first.properties)+" "+first.geometry.type+"\n\nCOMBO "+JSON.stringify(combo,null,1)+"\n\nSTAT "+JSON.stringify(st,null,1)})().catch(e=>{document.getElementById("o").textContent="ERR "+e})
-</script>
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="only light"><meta name="robots" content="noindex"><meta name="referrer" content="strict-origin">
+<meta name="apple-mobile-web-app-title" content="業者マップ"><meta name="mobile-web-app-capable" content="yes">
+<title>業者マップの見本</title>
+<meta name="claude:search" content="不動産会社を回る営業のための地図アプリの操作見本。架空の会社のピンを押して、会えた・留守、相性、もらった案件を記録し、そろそろ行く会社と集計を見る。記録は保存されず、開き直すと消える。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<style>[hidden]{display:none!important}body{margin:0}
+/* Layout: one-column field tool — sticky header with tabs, filter chips, card list, bottom sheet for detail/edit, floating route bar */
+:root{
+  --bg:#F2F5F4; --surface:#FFFFFF; --sunk:#E7ECEA; --ink:#17201D; --muted:#5D6B66; --line:#D5DDDA;
+  --accent:#1F6B52; --accent-ink:#FFFFFF; --accent-soft:#DDEDE6;
+  --s-new:#7A8580; --s-vacant:#D0021B; --s-target:#F5C400; --s-away:#1F66B5; --s-lead:#E8590C; --s-quote:#193278; --s-won:#1F7A4D; --s-ng:#C0392B;
+  --font-body:"BIZ UDPGothic","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  --font-display:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif;
+  --r:12px;
+}
+:root[data-mode="dark"]{
+  --bg:#101614; --surface:#18201D; --sunk:#222C28; --ink:#E6EEEB; --muted:#9AA9A3; --line:#2E3A36;
+  --accent:#4FB58C; --accent-ink:#0C1411; --accent-soft:#1D3229;
+  --s-new:#94A09B; --s-target:#F5C400; --s-away:#3F87D9; --s-lead:#F2701F; --s-quote:#5A73D6; --s-won:#4FB58C; --s-ng:#EB6E5F;
+  color-scheme:dark!important}
+:root:not([data-mode="dark"]){color-scheme:only light!important}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55;padding-bottom:120px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:760px;margin:0 auto}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px 8px}
+.brand{font-family:var(--font-display);font-weight:900;letter-spacing:.06em;font-size:13px;color:var(--accent)}
+h1{font-family:var(--font-display);font-size:20px;margin:0;line-height:1.2;text-wrap:balance}
+.me{font-size:12px;color:var(--muted);text-align:right}
+.tabs{display:flex;gap:4px}
+.tab{flex:1;border:0;background:none;font:inherit;font-weight:700;color:var(--muted);padding:10px 4px;border-bottom:3px solid transparent;cursor:pointer}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--accent)}
+.tab .n{font-size:12px;font-variant-numeric:tabular-nums;margin-left:4px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.filters{display:flex;flex-direction:column;gap:8px;padding-block:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.search{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
+.summary button{background:var(--surface);border:0;padding:8px 2px;text-align:center;cursor:pointer}
+.summary b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.summary span{font-size:11px;color:var(--muted)}
+.summary button[aria-pressed="true"]{background:var(--accent-soft)}
+.list{display:flex;flex-direction:column;gap:8px}
+.group{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em;padding:10px 2px 2px}
+.card{display:flex;gap:10px;align-items:stretch;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.card .stripe{width:5px;flex:none}
+.card .body{flex:1;min-width:0;padding:10px 0;cursor:pointer;background:none;border:0;text-align:left}
+.card .name{font-weight:700;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card .addr{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.card .meta{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
+.card .meta .due{color:var(--s-away);font-weight:700}
+.pick{flex:none;display:flex;align-items:center;padding:0 12px;cursor:pointer}
+.pick input{width:22px;height:22px;accent-color:var(--accent)}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;color:#fff;line-height:1.5}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:28px 20px;text-align:center;color:var(--muted)}
+.empty h2{font-family:var(--font-display);color:var(--ink);font-size:18px;margin:0 0 6px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn.danger{color:var(--s-ng)}
+.fab{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:6;border-radius:999px;padding:14px 20px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.routebar{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--ink);color:var(--bg);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-top:10px}
+.routebar .wrap{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.routebar .btn{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.routebar .clear{background:none;border:0;color:var(--bg);text-decoration:underline;cursor:pointer;font-size:13px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:760px;max-height:92%;overflow-y:auto;border-radius:16px 16px 0 0;padding-block:16px calc(24px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sheet h2{font-family:var(--font-display);font-size:20px;margin:0}
+.sheet .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.x{border:0;background:var(--sunk);border-radius:999px;width:36px;height:36px;font-size:18px;cursor:pointer;flex:none}
+.block{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:12px}
+.block h3{font-size:12px;letter-spacing:.08em;color:var(--muted);margin:0 0 8px}
+dl{display:grid;grid-template-columns:7em 1fr;gap:6px 10px;margin:0}
+dt{color:var(--muted);font-size:13px} dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.results{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.results button{border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 4px;font-weight:700;cursor:pointer;font-size:13px}
+.results button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);margin-bottom:10px}
+label.f input,label.f select,label.f textarea{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.log li{border-left:3px solid var(--line);padding-left:10px;font-size:13px}
+.log .when{color:var(--muted);font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;z-index:30;font-size:14px;max-width:90%}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.tools{display:flex;gap:8px;justify-content:flex-end;padding-block:16px}
+.tabs .tab{font-size:14px}
+.stages{display:grid;grid-template-columns:1fr;gap:6px}
+.stage{display:flex;align-items:center;gap:10px;border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;font-weight:700;font-size:16px;cursor:pointer;text-align:left}
+.stage .no{width:26px;height:26px;border-radius:999px;background:var(--sunk);display:grid;place-items:center;font-size:12px;flex:none;font-variant-numeric:tabular-nums}
+.stage[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.stage[aria-pressed="true"] .no{background:var(--accent);color:var(--accent-ink)}
+.live{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:700}
+.live .dot{width:10px;height:10px;border-radius:999px;background:var(--s-ng);display:inline-block;margin-right:8px}
+.funnel{display:flex;flex-direction:column;gap:6px}
+.fr{display:grid;grid-template-columns:6.5em 1fr 3.2em 3.6em;gap:8px;align-items:center;font-size:14px}
+.fr .bar{height:22px;background:var(--sunk);border-radius:6px;overflow:hidden}
+.fr .bar i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.fr .v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;font-size:16px}
+.fr .p{text-align:right;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px}
+.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--muted)}
+.ptable{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.ptable th,.ptable td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.ptable th:first-child,.ptable td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+@media (max-width:420px){.summary span{font-size:10px}.grid2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+.mbar{display:flex;gap:8px;align-items:center;padding-block:10px 8px}
+.mbar .chips{flex:1}.mbar .btn{flex:none;min-height:40px}
+.legend{padding-bottom:8px}
+.legend .chip{display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.legend i{width:11px;height:11px;border-radius:50%;flex:none}
+.mapbox{position:relative;height:calc(100dvh - 370px);min-height:320px;overflow:hidden;border:1px solid var(--line);border-radius:var(--r);background:var(--sunk);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.stage-m{position:absolute;left:0;top:0;transform-origin:0 0}
+.stage-m img{display:block;width:100%;height:100%;max-width:none;pointer-events:none}
+.pin{position:absolute;width:34px;height:42px;margin:-42px 0 0 -17px;padding:0;border:0;background:none;left:0;top:0;pointer-events:auto;cursor:pointer}
+.pin svg{display:block;width:34px;height:42px;pointer-events:none}
+.pin b{position:absolute;left:0;right:0;top:7px;text-align:center;font-size:13px;line-height:20px;color:#fff;pointer-events:none}
+.pin.due::after{content:"";position:absolute;right:0;top:0;width:11px;height:11px;border-radius:50%;background:#e11;border:2px solid #fff}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:20px;font-weight:700;cursor:pointer}
+.zoom button:last-child{font-size:12px}
+.moving{position:absolute;left:10px;right:10px;top:10px;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.moving button{background:none;border:0;color:inherit;text-decoration:underline;min-height:36px;cursor:pointer}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.quick button{min-height:64px;border:0;border-radius:12px;color:#fff;font-weight:700;font-size:18px;cursor:pointer}
+.quick button small{display:block;font-size:12px;font-weight:400}
+.how{margin:0 0 12px;padding-left:1.4em}.how li{margin-bottom:6px}
+.vcount{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding-bottom:8px}
+.vcount div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;line-height:1.25}
+.vcount div>span:first-child{display:block;font-size:12px;color:var(--muted);white-space:nowrap}
+.vcount b{font-size:22px;font-variant-numeric:tabular-nums;margin-right:2px}
+.vcount span:last-child{font-size:12px}
+.vcount .main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.vcount .main span:first-child{color:inherit}
+.zoom.undo{right:auto;left:10px}.zoom.undo button{width:auto;padding:0 12px;font-size:13px}
+.pinlayer{position:absolute;inset:0;pointer-events:none}
+.pin.flash{z-index:2}.pin.flash::before{content:"";position:absolute;left:-10px;top:-9px;width:54px;height:54px;border-radius:50%;border:4px solid #ff2d55}
+.legend .chip svg{width:17px;height:21px;flex:none;stroke:none}
+.pin.appo b{left:auto;right:-7px;top:-5px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:#193278;border:2px solid #fff;font-size:12px;line-height:17px}.pin.appo.due::after{right:auto;left:-3px}
+.sheet .live{position:sticky;top:0;z-index:3;padding:8px 8px 8px 14px}
+.endbtn{border:0;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-weight:700;min-height:44px;padding:0 16px;cursor:pointer}
+.savebar{position:sticky;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.sheet:has(.savebar){padding-bottom:0}
+/* 大きさ:見込み・アポ・成約 > 対象宅・留守 > 未訪問・断られた */
+.pin{--w:14px;width:var(--w);height:calc(var(--w)*42/34);margin:calc(var(--w)*-42/34) 0 0 calc(var(--w)/-2)}
+.pin svg{width:100%;height:100%;overflow:visible}
+.pin b{font-size:10px;line-height:12px;top:calc(var(--w)*.2)}
+.pin.new b,.pin.ng b{display:none}
+.pin.target,.pin.away{--w:21px;z-index:1}.pin.target b{color:#222}
+.pin.lead{--w:27px;z-index:2;height:calc(var(--w)*35/34);margin:calc(var(--w)*-18/34) 0 0 calc(var(--w)/-2)}.pin.lead b{top:9px}
+.pin.won{--w:25px;z-index:2}.pin.won b{top:11px}
+.pin.appo{--w:26px;z-index:2}.pin.appo b{top:-6px;right:-6px;min-width:14px;height:14px;padding:0 3px;border-width:1px;font-size:9px;line-height:12px}
+.pin.tg svg{stroke:#F5C400;stroke-width:5}.pin.ng.tg svg{stroke-width:7}
+.pin.due::after{width:8px;height:8px;right:-3px;top:-3px;border-width:1px}
+.pin.flash{z-index:3}.pin.flash::before{left:50%;top:50%;width:calc(var(--w) + 20px);height:calc(var(--w) + 20px);transform:translate(-50%,-50%);border-width:3px}
+/* 明るい・暗い画面の切り替え */
+.hr{display:flex;align-items:center;gap:10px}.modebtn{flex:none;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+:root[data-mode="dark"] .stage-m::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.42)}
+.brand,h1,.me{white-space:nowrap}.me{overflow:hidden;text-overflow:ellipsis}@media(max-width:480px){.me{display:none}}
+:root[data-mode="dark"]{--s-ng:#E0402F;--s-won:#1F9A5F}
+:root[data-mode="dark"] .live{background:#2E3A36;color:var(--ink)}
+.pin.flash::before,.pin.due::after{pointer-events:none}
+.pin.flash::before{width:calc(var(--w) + 14px);height:calc(var(--w) + 14px)}
+.pin{pointer-events:none}
+.tabs .tab{white-space:nowrap;font-size:13px;padding:10px 0;flex:1 1 auto}.tab .n{margin-left:3px}
+.pin.vacant{--w:19px;z-index:1;height:var(--w);margin:calc(var(--w)/-2) 0 0 calc(var(--w)/-2)}.pin.vacant b{display:none}
+.legend .chip svg text{stroke:none}
+/* 写真 */
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}label.btn{position:relative;min-height:56px}label.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}.busy{opacity:.45;pointer-events:none}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.thumbs:not(:empty){margin:8px 0}
+.thumbs button{position:relative;border:0;padding:0;border-radius:10px;overflow:hidden;aspect-ratio:1;background:var(--sunk);cursor:pointer}.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 4px}
+.bigphoto{display:block;width:100%;max-height:52dvh;object-fit:contain;background:#111;border-radius:12px;margin-bottom:12px}
+.ask{margin-top:10px;padding:12px;border:2px solid var(--s-lead);border-radius:12px}.flow td,.flow th{font-size:15px;padding:9px 4px}.flow td b{font-size:18px}.flow td span{color:var(--muted);font-size:13px}
+.wide{width:100%;min-height:52px;margin-bottom:8px}.link{border:0;background:none;text-decoration:underline;color:var(--muted);padding:12px;width:100%;cursor:pointer}.err{color:var(--s-ng);font-weight:700;margin:0 0 10px;min-height:1.5em}
+#gate{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;display:grid;place-items:center;padding:24px}.gatebox{width:100%;max-width:420px}.gatebox h1{margin:0 0 16px;font-size:26px}.gatebox input{font-size:16px}
+.mapbox{height:calc(100dvh - 268px);min-height:360px;cursor:default;margin-top:2px}
+.tiles{position:absolute;inset:0}.tiles img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;opacity:0;pointer-events:none}.tiles img.on{opacity:1}
+:root[data-mode="dark"] .tiles::after{content:"";position:absolute;inset:0;z-index:3;background:rgba(0,0,0,.42)}
+.msearch{position:absolute;left:10px;right:86px;top:10px}.msearch input{width:100%;max-width:340px;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--surface);font-size:16px}
+.moving{top:62px;z-index:3}.wait{position:absolute;left:50%;top:62px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:99px;padding:6px 14px;font-size:14px}
+.zoom:not(.undo){bottom:26px}.zoom:not(.undo) button{width:64px;font-size:22px}.zoom:not(.undo) button:nth-child(-n+3),.zoom.undo button{font-size:13px}.zoom.undo{bottom:26px}
+.credit{position:absolute;right:0;bottom:0;background:rgba(255,255,255,.85);color:#222;font-size:11px;padding:2px 8px;border-radius:8px 0 0 0}
+.gps{position:absolute;left:0;top:0;pointer-events:none}.gps i,.gps b{position:absolute;left:0;top:0;transform:translate(-50%,-50%);border-radius:50%}.gps i{background:rgba(26,115,232,.16)}.gps b{width:18px;height:18px;background:#1a73e8;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)}
+.far .pin{--w:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--c);border:1.5px solid #fff}.far .pin.due::after{display:none}
+.person{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.person>div{min-width:0;overflow-wrap:anywhere}.person:last-child{border:0}
+.actions:has(>:nth-child(3):last-child)>:first-child{grid-column:1/-1}
+.tiles{z-index:0}.gps,.pinlayer{z-index:1}.msearch,.zoom,.credit,.wait{z-index:4}.moving{z-index:5}
+.btn{white-space:nowrap}#m-count{padding-top:10px}.pin.new svg{stroke-width:2.5}
+.zoom:not(.undo) button{padding:0;white-space:nowrap}
+.bigbtn{position:absolute;right:10px;top:10px;z-index:4;width:64px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:700;padding:0;cursor:pointer}
+.today{display:none;position:absolute;left:10px;top:calc(62px + env(safe-area-inset-top));z-index:4;background:var(--accent);color:#fff;border-radius:99px;padding:5px 14px;font-size:14px;pointer-events:none}.today b{font-size:18px}
+.mapbox.big{position:fixed;inset:0;height:auto;min-height:0;margin:0;border:0;border-radius:0;z-index:15}.big .today{display:block}
+.big .bigbtn,.big .msearch{top:calc(10px + env(safe-area-inset-top))}.big .zoom:not(.undo),.big .zoom.undo{bottom:calc(30px + env(safe-area-inset-bottom))}.big .moving,.big .wait{top:calc(104px + env(safe-area-inset-top))}
+.newver{position:fixed;left:50%;transform:translateX(-50%);top:calc(112px + env(safe-area-inset-top));z-index:25;border:0;border-radius:99px;background:#193278;color:#fff;font:inherit;font-size:15px;font-weight:700;padding:13px 20px;box-shadow:0 4px 16px rgba(0,0,0,.35);white-space:nowrap;cursor:pointer}
+.roads{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:.5;pointer-events:none}.rdb[aria-pressed="true"]{background:#F2FF2E;color:#222;border-color:#B9C400}
+.rhint{position:absolute;left:50%;transform:translateX(-50%);bottom:86px;z-index:4;background:rgba(20,26,24,.78);color:#fff;border-radius:99px;padding:7px 14px;font-size:13px;white-space:nowrap;pointer-events:none}@media(max-width:480px){.rhint{left:10px;transform:none;font-size:12px;padding:7px 11px}}
+:root{--accent:#193278;--accent-soft:#E1E6F5}:root[data-mode="dark"]{--accent:#7F98EE;--accent-soft:#212B4A}
+.card{width:100%;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.card .body{display:block;padding:11px 12px 11px 2px}.card .addr{display:block}.card .meta .due{color:#D11}.card em{font-style:normal;font-size:12px;font-weight:400;color:var(--muted)}
+.mm{width:18px;height:22px;flex:none;display:inline-flex}.mm svg,.ck svg{width:100%;height:100%;stroke:none}.ck{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.ck svg{width:16px;height:20px;flex:none}
+.legend .chip{gap:5px}
+.quick button{min-height:72px;font-size:20px}.quick .met{background:#1B8A4B}.quick .away{background:#5F6B75}
+.affs{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}.aff{min-height:60px;border:2px solid var(--line);border-radius:12px;background:var(--surface);font-size:24px;font-weight:900;cursor:pointer;color:var(--ink)}
+.aff[aria-pressed="true"]{color:#fff;background:var(--accent);border-color:var(--accent)}.aff.a[aria-pressed="true"]{background:#1B8A4B;border-color:#1B8A4B}.aff.b[aria-pressed="true"]{background:#D99A00;border-color:#D99A00}.aff.c[aria-pressed="true"]{background:#C0392B;border-color:#C0392B}
+.dealb{border-color:#E8A800;border-width:2px}.dealb[aria-pressed="true"]{background:#FFF3CC;color:#5c4300}.dl{color:#A87400}
+.actions .btn{min-height:50px;text-align:center}.actions>:last-child:nth-child(odd){grid-column:1/-1}
+.f2{font-size:13px;color:var(--muted);margin-bottom:12px}.f2 .chips{margin-top:4px}.f2 .chip,.affs+.chips .chip{min-height:42px;min-width:42px;color:var(--ink)}
+.f2 .chip[aria-pressed="true"]{color:var(--bg)}.block input[type=date],label.f input[type=date]{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:16px;min-height:46px;width:100%}
+.block .chips .chip{min-height:42px}label.f input,label.f textarea{font-size:16px}
+.lk{display:flex;gap:16px}.lk button,.txt{border:0;background:none;padding:6px 0;text-decoration:underline;color:var(--muted);cursor:pointer}.txt{text-decoration:none;color:inherit;text-align:left}
+.fr3{display:grid;grid-template-columns:5.2em 1fr 4em;gap:8px;align-items:center;margin-bottom:6px}.fr3 .bar{height:16px;background:var(--sunk);border-radius:6px;overflow:hidden}.fr3 .bar i{display:block;height:100%}.fr3 b{text-align:right;font-variant-numeric:tabular-nums}
+.wide{text-align:center}a.wide{display:flex}
+/* ピン:相性の色と印。小さい丸が前回の結果 */
+.pin{--w:27px}.pin.new{--w:17px}.pin.seen{--w:23px}.pin.c{--w:23px}.pin.deal{--w:30px}.pin.new.bz{--w:21px}
+.pin.a,.pin.b{z-index:2}.pin.deal{z-index:3}.pin.flash{z-index:4}
+.pin b{display:block!important;left:auto;right:-7px;top:auto;bottom:4px;width:15px;height:15px;border-radius:50%;border:1.5px solid #fff;font-size:9px;line-height:12px;font-weight:900}.pin b.met{background:#1B8A4B}.pin b.away{background:#444B52}
+.pin.due::after{right:auto;left:-4px;top:-3px;width:11px;height:11px;border-width:1.5px}
+.far .pin b{display:none!important}.far .pin.new{--w:8px;height:8px;margin:-4px 0 0 -4px;border-width:1px}
+.biz .aff{font-size:16px;display:flex;align-items:center;justify-content:center;gap:6px}.biz svg{width:20px;height:25px;flex:none}
+.demo{background:#F5C400;color:#222;font-weight:700;font-size:13px;padding:7px 0}.mapbox{height:calc(100dvh - 310px)}</style></head><body>
+<header><div class="wrap"><div class="top"><div><div class="brand">VISIONARY HOME</div><h1>業者マップ</h1></div><div class="hr"><div class="me" id="me">接続中…</div><button class="modebtn" id="menu" type="button">メニュー</button></div></div>
+<div class="tabs" role="tablist"><button class="tab" role="tab" aria-selected="false" data-tab="map">地図</button><button class="tab" role="tab" aria-selected="false" data-tab="today">今日行く<span class="n" id="n-today"></span></button><button class="tab" role="tab" aria-selected="false" data-tab="all">会社一覧<span class="n" id="n-all"></span></button><button class="tab" role="tab" aria-selected="false" data-tab="stats">集計</button></div></div></header>
+<div class="demo"><div class="wrap">見本版:会社も地図も架空です。記録は、開き直すと消えます</div></div>
+<main class="wrap"><div id="mapView"></div><div id="listView" hidden><div class="filters" id="filters"><div class="row"><input class="search" id="q" type="search" placeholder="会社名・担当者・住所・電話で検索"></div><div class="chips" id="wards"></div><div class="chips" id="kinds"></div><div class="chips" id="bizs"></div></div><div class="list" id="list"></div></div><div id="statsView" hidden></div></main>
+<button class="btn primary fab" id="add" hidden>＋ 会社を追加</button><div id="sheetRoot"></div><div id="gate"></div>
+<script>"use strict";
+const VERSION="fc526eb57f1b";
+/* データの置き場所(Supabase)とのやりとり。画面側からは S.db / S.user / S.assets / S.dl として使う */
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const C={cfg:null,ses:null,rows:new Map(),since:"",members:[],me:null,sub:null,busy:null,timer:0};
+class ApiError extends Error{constructor(status,code,msg){super(msg||code||String(status));this.status=status;this.code=code}}
+
+/* 最初から入れてあるつなぎ先(公開用の番号だけ)。空なら、入力画面を出す */
+const BUILTIN={"url": "https://etgecnmgslanikgkgdba.supabase.co", "key": "sb_publishable_wUpgIcGWn5VFZsPVnyc8-g_nKynYQs0"};
+/* つなぎ先。公開してよい番号(publishable key)だけを受け付け、秘密の番号は断る */
+function checkCfg(url,key){
+  url=String(url||"").trim().replace(/\/+$/,"");key=String(key||"").trim();
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url))return"Project URL は https://○○○.supabase.co の形です";
+  if(/^sb_secret_/.test(key))return"それは秘密の番号(secret key)です。貼らずに、publishable key を使ってください";
+  if(!/^sb_publishable_[\w-]{10,}$/.test(key)){
+    let role="";try{role=JSON.parse(atob(key.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).role}catch(e){}
+    if(role==="service_role")return"それは秘密の番号(service_role)です。貼らずに、publishable key を使ってください";
+    if(role!=="anon")return"publishable key は sb_publishable_ で始まります";
+  }
+  return{url,key};
+}
+async function raw(path,{method="GET",body,headers={},auth=true}={}){
+  const h={apikey:C.cfg.key,...headers};if(auth&&C.ses)h.Authorization="Bearer "+C.ses.at;
+  if(body&&!(body instanceof Blob)){h["Content-Type"]="application/json";body=JSON.stringify(body)}
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),body instanceof Blob?90000:25000);
+  try{
+    const r=await fetch(C.cfg.url+path,{method,headers:h,body,signal:ctl.signal,cache:"no-store"}),x=await r.text();let j=null;try{j=x?JSON.parse(x):null}catch(e){}
+    if(!r.ok)throw new ApiError(r.status,j&&(j.code||j.error_code||j.error),j&&(j.message||j.msg||j.error_description));
+    return j;
+  }finally{clearTimeout(t)}
+}
+function keep(s){C.ses=s?{at:s.access_token,rt:s.refresh_token,exp:Date.now()+(s.expires_in||3600)*1000}:null;LS.set("vh-ses",C.ses?JSON.stringify(C.ses):null)}
+function renew(){
+  return C.busy||(C.busy=(async()=>{
+    /* 別のタブが先に更新していたら、それを使う */
+    try{const o=JSON.parse(LS.get("vh-ses"));if(o&&o.rt!==C.ses.rt&&o.exp>Date.now()+60000){C.ses=o;return}}catch(e){}
+    try{keep(await raw("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:{refresh_token:C.ses.rt},auth:false}))}
+    catch(e){if(e.status===400||e.status===401||e.status===403){signOut(true);throw new ApiError(401,"signed_out")}throw e}
+  })().finally(()=>{C.busy=null}));
+}
+async function api(path,o){
+  if(!C.ses)throw new ApiError(401,"signed_out");
+  if(C.ses.exp<Date.now()+60000)await renew();
+  try{return await raw(path,o)}catch(e){if(e.status!==401)throw e;await renew();return raw(path,o)}
+}
+const rpc=(n,b={})=>api("/rest/v1/rpc/"+n,{method:"POST",body:b});
+async function signIn(email,pass){keep(await raw("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password:pass},auth:false}))}
+function signOut(quiet){const at=C.ses&&C.ses.at;if(at&&!quiet)raw("/auth/v1/logout?scope=local",{method:"POST"}).catch(()=>{});keep(null);C.rows.clear();C.since="";C.me=null;clearInterval(C.timer);S.db=S.user=S.assets=null;S.customers=[];closeSheet();render();showLogin(quiet?"ログインの期限が切れました。もう一度ログインしてください":"")}
+
+/* ---------- 訪問先 ---------- */
+const vKey=v=>v.at+"|"+v.by;
+function take(r){if(r.deleted)C.rows.delete(r.id);else C.rows.set(r.id,r.data)}
+const emit=()=>{S.customers=[...C.rows].map(([id,d])=>({id,visits:[],...d}));render()};
+async function pull(){
+  if(!C.ses||C.pulling)return;C.pulling=true;
+  try{
+    /* 時計の境目で取りこぼさないよう、前回より少し前から読み直す */
+    const from=C.since?new Date(Date.parse(C.since)-10000).toISOString():"1970-01-01T00:00:00Z";
+    let last=null,ch=0;
+    for(;;){
+      const q=last?`&or=(updated_at.gt.${encodeURIComponent('"'+last.updated_at+'"')},and(updated_at.eq.${encodeURIComponent('"'+last.updated_at+'"')},id.gt.${last.id}))`:`&updated_at=gte.${encodeURIComponent(from)}`;
+      const l=await api(`/rest/v1/agencies?select=id,data,deleted,updated_at&order=updated_at.asc,id.asc&limit=500${q}`);
+      for(const r of l){const o=C.rows.get(r.id);if(r.deleted?o:JSON.stringify(o)!==JSON.stringify(r.data)){take(r);ch++}if(r.updated_at>C.since)C.since=r.updated_at}
+      if(l.length<500)break;last=l[l.length-1];
+    }
+    S.net=true;if(ch||!S.loaded){S.loaded=true;emit()}
+  }catch(e){if(e.status===404){clearInterval(C.timer);showPrep();return}if(e.code!=="signed_out"&&S.net!==false){S.net=false;if(S.loaded)toast("通信できません。電波のある所で自動的につながります");else{render()}}}
+  finally{C.pulling=false}
+}
+const newId=()=>{const a=new Uint8Array(20);crypto.getRandomValues(a);return[...a].map(x=>"0123456789abcdefghijklmnopqrstuv"[x&31]).join("")};
+async function saveRow(id,isNew,p){
+  const o=C.rows.get(id)||{},set={...p},a={p_id:id,p_new:isNew,p_set:set};delete set.visits;delete set.photos;
+  const diff=(now,was,key)=>{const w=new Map(was.map(x=>[key(x),x])),n=new Set(now.map(key));return[now.filter(x=>!w.has(key(x))||JSON.stringify(w.get(key(x)))!==JSON.stringify(x)),was.map(key).filter(k=>!n.has(k))]};
+  if(p.visits)[a.p_add_visits,a.p_del_visits]=diff(p.visits,o.visits||[],vKey);
+  if(p.photos)[a.p_add_photos,a.p_del_photos]=diff(p.photos,o.photos||[],x=>x.id);
+  const r=await rpc("save_agency",a);take(Array.isArray(r)?r[0]:r);emit();
+}
+const docRef=id=>({id,set:d=>saveRow(id,true,d),update:d=>saveRow(id,false,d),delete:async()=>{await rpc("delete_agency",{p_id:id});C.rows.delete(id);emit()}});
+const cloudDb={doc:p=>docRef(p.split("/")[1]),collection:()=>({doc:()=>docRef(newId())})};
+
+/* ---------- 写真:期限つきの住所をそのつど作って見せる ---------- */
+const signed=new Map();
+const pPath=id=>encodeURIComponent(id)+".jpg";
+async function photoSrc(id){
+  const c=signed.get(id);if(c&&c.exp>Date.now())return c.url;
+  const j=await api("/storage/v1/object/sign/photos/"+pPath(id),{method:"POST",body:{expiresIn:3600}}),url=C.cfg.url+"/storage/v1"+(j.signedURL||j.signedUrl);
+  signed.set(id,{url,exp:Date.now()+3300000});return url;
+}
+function photoImg(p,a){const i=h("img",a);photoSrc(p.id).then(u=>{i.src=u}).catch(()=>{i.alt="写真を読み込めませんでした"});return i}
+const cloudAssets={upload:async b=>{const id=newId();await api("/storage/v1/object/photos/"+pPath(id),{method:"POST",body:b,headers:{"Content-Type":"image/jpeg","x-upsert":"false"}});return{id}},delete:id=>api("/storage/v1/object/photos/"+pPath(id),{method:"DELETE"})};
+const cloudUser={profiles:async()=>Object.fromEntries(C.members.filter(m=>m.uid).map(m=>[m.uid,{name:m.name||m.email.split("@")[0]}])),search:async()=>C.members.filter(m=>m.uid).map(m=>({id:m.uid,name:m.name||m.email.split("@")[0]}))};
+const cloudDl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:"text/csv;charset=utf-8"})),a=h("a",{href:u,download:filename});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
+async function loadMembers(){C.members=await api("/rest/v1/members?select=uid,email,name,role&order=created_at.asc")}
+
+/* ---------- 最初の設定とログイン ---------- */
+const field=(l,i)=>h("label",{class:"f"},l,i);
+function gate(...k){$("gate").replaceChildren(h("div",{class:"gatebox"},h("div",{class:"brand"},"VISIONARY HOME"),h("h1",{},"業者マップ"),...k));$("gate").hidden=false}
+function showSetup(msg){
+  const u=h("input",{id:"g-url",placeholder:"https://○○○.supabase.co",autocapitalize:"off",autocomplete:"off",inputmode:"url"}),k=h("input",{id:"g-key",placeholder:"sb_publishable_…",autocapitalize:"off",autocomplete:"off"}),er=h("p",{class:"err",role:"alert"},msg||"");
+  gate(h("p",{},"最初の1回だけ、つなぎ先を入れます。Supabase の画面からコピーして貼ってください。"),
+    h("form",{onsubmit:e=>{e.preventDefault();const r=checkCfg(u.value,k.value);if(typeof r==="string"){er.textContent=r;return}C.cfg=r;LS.set("vh-cfg",JSON.stringify(r));showLogin()}},field("Project URL",u),field("Publishable key",k),er,h("button",{class:"btn primary wide",type:"submit"},"次へ")));
+}
+function showLogin(msg){
+  const m=h("input",{id:"g-mail",type:"email",name:"email",autocomplete:"username",autocapitalize:"off"}),p=h("input",{id:"g-pass",type:"password",name:"password",autocomplete:"current-password"}),er=h("p",{class:"err",role:"alert"},msg||""),b=h("button",{class:"btn primary wide",type:"submit"},"ログイン");
+  gate(h("form",{onsubmit:async e=>{
+    e.preventDefault();er.textContent="";b.disabled=true;b.textContent="確認しています…";
+    try{await signIn(m.value.trim(),p.value);p.value="";await start()}
+    catch(x){er.textContent=x.status===400?"メールアドレスかパスワードが違います":x.status===429?"試した回数が多すぎます。少し待ってください":x.code==="not_listed"?"このアカウントは名簿に入っていません。管理者に追加してもらってください":x.status===404||x.code==="PGRST202"?"データの準備(setup.sql の実行)がまだのようです":"つながりませんでした。電波とつなぎ先を確認してください"}
+    b.disabled=false;b.textContent="ログイン";
+  }},field("メールアドレス",m),field("パスワード",p),er,b),BUILTIN?null:h("button",{class:"link",type:"button",onclick:()=>{LS.set("vh-cfg",null);showSetup()}},"つなぎ先を変える"));
+}
+async function start(){
+  C.me=await rpc("join_app");
+  if(!C.me){keep(null);throw new ApiError(403,"not_listed")}
+  await loadMembers();
+  S.me=C.me.uid;S.canWrite=true;S.db=cloudDb;S.user=cloudUser;S.assets=cloudAssets;S.dl=cloudDl;S.asked=null;S.loaded=false;S.net=null;
+  $("me").textContent=(C.me.name||C.me.email.split("@")[0])+" でログイン中";$("gate").hidden=true;$("gate").replaceChildren();
+  render();await pull();clearInterval(C.timer);C.timer=setInterval(()=>{if(!document.hidden)pull()},15000);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&C.me)pull()});
+addEventListener("online",()=>{if(C.me)pull()});
+/* 新しい版が出ていたら知らせる。押すと、端末に残った前の版を捨てて読み直す */
+let verT=0;
+async function checkVer(){
+  if(Date.now()-verT<60000||document.querySelector(".newver"))return;verT=Date.now();
+  try{
+    const r=await fetch("version.txt?"+Date.now(),{cache:"no-store"});if(!r.ok)return;const v=(await r.text()).trim();
+    if(!/^[\w-]{6,20}$/.test(v)||v===VERSION)return;
+    document.body.append(h("button",{class:"newver",onclick:async e=>{e.currentTarget.textContent="新しくしています…";try{await fetch(location.pathname,{cache:"reload"})}catch(x){}location.reload()}},"新しい版があります。押すと更新します"));
+  }catch(e){}
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkVer()});
+setInterval(()=>{if(!document.hidden)checkVer()},600000);
+async function boot(){
+  checkVer();
+  try{const c=JSON.parse(LS.get("vh-cfg"));const r=c&&checkCfg(c.url,c.key);if(r&&typeof r!=="string")C.cfg=r}catch(e){}
+  if(!C.cfg&&/^#join=/.test(location.hash)){try{const j=JSON.parse(atob(location.hash.slice(6))),r=checkCfg(j.u,j.k);if(typeof r!=="string"){C.cfg=r;LS.set("vh-cfg",JSON.stringify(r))}}catch(e){}}
+  if(BUILTIN){const r=checkCfg(BUILTIN.url,BUILTIN.key);if(typeof r!=="string"){if(C.cfg&&C.cfg.url!==r.url)LS.set("vh-ses",null);C.cfg=r}}
+  if(/^#join=/.test(location.hash))history.replaceState(null,"",location.pathname);
+  if(!C.cfg)return showSetup();
+  try{C.ses=JSON.parse(LS.get("vh-ses"))}catch(e){}
+  if(!C.ses)return showLogin();
+  try{await start()}catch(e){if(C.ses)gate(h("p",{},"つながりませんでした。電波のある所でもう一度お試しください。"),h("button",{class:"btn primary wide",onclick:()=>location.reload()},"もう一度"),h("button",{class:"link",onclick:()=>signOut()},"ログインし直す"));else showLogin(e.code==="not_listed"?"このアカウントは名簿に入っていません":"")}
+}
+
+/* ---------- メニュー・スタッフ ---------- */
+function openPass(){
+  const f=(id,ac)=>h("input",{id,type:"password",autocomplete:ac}),o=f("w-old","current-password"),n=f("w-new","new-password"),n2=f("w-new2","new-password"),er=h("p",{class:"err",role:"alert"}),b=h("button",{class:"btn primary wide",type:"submit"},"変更する");
+  sheet("パスワードを変える",C.me.email,h("form",{class:"block",onsubmit:async e=>{
+    e.preventDefault();er.textContent="";
+    if(n.value.length<8){er.textContent="新しいパスワードは8文字以上にしてください";return}
+    if(n.value!==n2.value){er.textContent="新しいパスワードが2つの欄で違っています";return}
+    if(n.value===o.value){er.textContent="今と同じパスワードです。別のものにしてください";return}
+    b.disabled=true;b.textContent="変えています…";
+    try{
+      /* 今のパスワードで入り直して本人か確かめてから変える */
+      try{await signIn(C.me.email,o.value)}catch(x){if(x.status===400){er.textContent="今のパスワードが違います";return}throw x}
+      await api("/auth/v1/user",{method:"PUT",body:{password:n.value,current_password:o.value}});
+      closeSheet();toast("パスワードを変えました。ほかの端末では、新しいパスワードで入り直してください");
+    }catch(x){er.textContent=x.code==="same_password"?"今と同じパスワードです。別のものにしてください":x.code==="weak_password"?"推測されやすいパスワードです。もっと長くしてください":x.status===429?"試した回数が多すぎます。少し待ってください":"変えられませんでした。電波を確認して、もう一度押してください"}
+    finally{b.disabled=false;b.textContent="変更する"}
+  }},h("input",{type:"email",autocomplete:"username",value:C.me.email,hidden:true}),field("今のパスワード",o),field("新しいパスワード(8文字以上)",n),field("新しいパスワードをもう一度",n2),er,b));
+}
+async function openStaff(){
+  S.inSession=false;try{await loadMembers()}catch(e){toast("名簿を読み込めませんでした");return}
+  const m=h("input",{id:"m-mail",type:"email",autocapitalize:"off",autocomplete:"off"}),n=h("input",{id:"m-name",autocomplete:"off",placeholder:"山田"}),link=location.origin+location.pathname+(BUILTIN?"":"#join="+btoa(JSON.stringify({u:C.cfg.url,k:C.cfg.key})));
+  sheet("スタッフ",`${C.members.length}人`,
+    h("div",{class:"block"},C.members.map(x=>h("div",{class:"person"},h("div",{},h("b",{},x.name||"(名前なし)"),h("div",{class:"note",style:"margin:0"},`${x.email}・${x.role==="admin"?"管理者":"スタッフ"}${x.uid?"":"・まだログインしていません"}`)),
+      x.uid===S.me?null:h("button",{class:"btn small danger",onclick:async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="本当に外す";return}if(await write(()=>rpc("remove_member",{p_email:x.email}))){toast("名簿から外しました");openStaff()}}},"外す")))),
+    h("form",{class:"block",onsubmit:async e=>{e.preventDefault();if(!/^\S+@\S+\.\S+$/.test(m.value.trim())){toast("メールアドレスを確認してください");return}const own=m.value.trim().toLowerCase()===C.me.email;if(await write(()=>rpc("save_member",{p_email:m.value,p_name:n.value,p_role:own?"admin":"staff"}))){toast("名簿に入れました");openStaff()}}},
+      h("h3",{},"名簿に入れる・名前を直す"),field("名前",n),field("メールアドレス",m),h("button",{class:"btn primary wide",type:"submit"},"保存する"),
+      h("div",{class:"note"},"ログイン用のアカウントは、Supabase の画面(Authentication → Users → Add user)で同じメールアドレスで作ります。")),
+    h("button",{class:"btn wide",onclick:async()=>{try{await navigator.clipboard.writeText(link);toast("リンクをコピーしました")}catch(e){toast("コピーできませんでした")}}},"スタッフに送るリンクをコピー"));
+}
+
+/* どこまでも動く地図。国土地理院の地図を表示のたびに読み込み、ピンは緯度・経度で持つ */
+const LAYERS={std:{l:"地図",u:"std",e:"png",max:18},photo:{l:"航空写真",u:"seamlessphoto",e:"jpg",max:18}};
+const M={z:16,cx:0,cy:0,layer:"std",box:null,ptr:new Map(),moved:false,filter:"all",moving:null,list:[],tiles:new Map(),gps:null};
+const W=z=>256*2**z,rad=Math.PI/180;
+/* 0〜1の世界座標(メルカトル)と緯度経度の行き来 */
+const toXY=(lat,lng)=>{const s=Math.min(.9999,Math.max(-.9999,Math.sin(lat*rad)));return{x:lng/360+.5,y:.5-Math.log((1+s)/(1-s))/(4*Math.PI)}};
+const toLL=(x,y)=>({lat:Math.atan(Math.sinh(Math.PI*(1-2*y)))/rad,lng:(x-.5)*360});
+const hasPos=c=>typeof c.lat==="number"&&typeof c.lng==="number";
+{let v=null;try{v=JSON.parse(LS.get("gy-view"))}catch(e){}const ok=v&&[v.lat,v.lng,v.z].every(Number.isFinite),p=toXY(ok?v.lat:33.5902,ok?v.lng:130.4017);M.cx=p.x;M.cy=p.y;M.z=ok?Math.min(20,Math.max(5,v.z)):15;if(v&&LAYERS[v.layer])M.layer=v.layer}
+let viewT=0;const saveView=()=>{clearTimeout(viewT);viewT=setTimeout(()=>{const p=toLL(M.cx,M.cy);LS.set("gy-view",JSON.stringify({...p,z:M.z,layer:M.layer}))},400)};
+const size=()=>({w:M.box.clientWidth,h:M.box.clientHeight});
+const pos=(x,y)=>{const s=size(),k=W(M.z);return{x:(x-M.cx)*k+s.w/2,y:(y-M.cy)*k+s.h/2}};
+const unpos=(px,py)=>{const s=size(),k=W(M.z);return{x:M.cx+(px-s.w/2)/k,y:M.cy+(py-s.h/2)/k}};
+const inView=c=>{const q=toXY(c.lat,c.lng),p=pos(q.x,q.y),s=size();return p.x>-40&&p.y>-40&&p.x<s.w+40&&p.y<s.h+60};
+const pinsHere=()=>M.box&&M.box.clientWidth?S.customers.filter(c=>hasPos(c)&&inView(c)):[];
+
+let cntT=0;const countsSoon=()=>{clearTimeout(cntT);cntT=setTimeout(()=>{if(S.tab==="map"&&$("m-count"))counts()},120)};
+
+function buildBox(){
+  M.tl=h("div",{class:"tiles"});M.pins=h("div",{class:"pinlayer"});M.dot=h("div",{class:"gps",hidden:true},h("i"),h("b"));
+  M.banner=h("div",{class:"moving",hidden:true},"正しい位置をタップ",h("button",{onclick:()=>{M.moving=null;renderMap()}},"やめる"));
+  M.undo=h("div",{class:"zoom undo",hidden:true},h("button",{onclick:()=>{const l=myLast();if(l)openUndo(l.c.id,l.v)}},"↩ 直前を取り消す"));
+  M.wait=h("div",{class:"wait",role:"status"},"読み込んでいます…");
+  const q=h("input",{id:"m-q",type:"search",enterkeyhint:"search",placeholder:"住所・町名で移動","aria-label":"住所・町名で移動"});
+  M.roads=h("canvas",{class:"roads",hidden:true});M.rh=h("div",{class:"rhint",hidden:true},"もう少し拡大すると、道路に色が付きます");M.rb=h("button",{class:"rdb",onclick:()=>{RD.on=!RD.on;LS.set("vh-road",RD.on?null:"0");applyView()}},"道路");
+  M.lb=h("button",{onclick:()=>{M.layer=M.layer==="std"?"photo":"std";clearTiles();applyView()}});
+  M.big=h("button",{class:"bigbtn",onclick:()=>setBig(!M.box.classList.contains("big"))},"広げる");M.today=h("div",{class:"today"});
+  M.box=h("div",{class:"mapbox"},M.tl,M.roads,M.rh,M.dot,M.pins,M.banner,M.wait,M.big,M.today,
+    h("form",{class:"msearch",onsubmit:e=>{e.preventDefault();q.blur();goPlace(q.value.trim())}},q),
+    M.undo,h("div",{class:"zoom"},M.lb,M.rb,h("button",{onclick:locate,"aria-label":"現在地へ"},"現在地"),h("button",{"aria-label":"拡大",onclick:()=>zoomMid(1)},"＋"),h("button",{"aria-label":"縮小",onclick:()=>zoomMid(-1)},"−")),
+    h("a",{class:"credit",href:"https://maps.gsi.go.jp/development/ichiran.html",target:"_blank",rel:"noopener"},"地理院タイル"));
+  const b=M.box,ui=e=>e.target.closest(".zoom,.moving,.msearch,.credit,.bigbtn");
+  M.at=e=>{const r=b.getBoundingClientRect();return{x:e.clientX-r.left-b.clientLeft,y:e.clientY-r.top-b.clientTop}};
+  b.addEventListener("pointerdown",e=>{if(ui(e))return;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(!M.ptr.size)M.moved=false;M.ptr.set(e.pointerId,{...M.at(e),sx:e.clientX,sy:e.clientY});if(M.ptr.size>1)M.moved=true});
+  b.addEventListener("wheel",e=>{e.preventDefault();const p=M.at(e);zoomAt(p.x,p.y,-e.deltaY*.003)},{passive:false});
+  b.addEventListener("click",e=>{
+    if(ui(e))return;const pin=e.detail===0?e.target.closest(".pin"):nearPin(e);
+    if(M.moved&&e.detail!==0)return;
+    const p=M.at(e),w=unpos(p.x,p.y),ll=toLL(w.x,w.y);
+    if(pin&&!M.moving){openPin(pin.dataset.id,e.detail!==0?ll:null);return}
+    if(!S.db||!S.loaded){toast("読み込みが終わってから押してください");return}
+    if(M.moving){movePin(M.moving,ll);return}
+    if(M.z<16.5&&!M.moving){zoomAt(p.x,p.y,17.5-M.z);toast("拡大しました。場所をもう一度押してください");return}
+    openNewPin(ll);
+  });
+  if(LS.get("gy-big")==="1")setBig(true);
+}
+/* 地図を画面いっぱいに広げる。真ん中の場所と大きさはそのまま */
+function setBig(on){M.box.classList.toggle("big",on);M.big.textContent=on?"戻す":"広げる";LS.set("gy-big",on?"1":null);applySoon()}
+addEventListener("pointermove",e=>{
+  const p=M.ptr.get(e.pointerId);if(!p||!M.box)return;const n=M.at(e);
+  if(M.ptr.size===1){if(!M.moved&&Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<8)return;M.moved=true;const k=W(M.z);M.cx-=(n.x-p.x)/k;M.cy-=(n.y-p.y)/k;applySoon()}
+  else if(M.ptr.size===2){const o=[...M.ptr].find(([k])=>k!==e.pointerId)[1],d0=Math.hypot(p.x-o.x,p.y-o.y)||1,d1=Math.hypot(n.x-o.x,n.y-o.y)||1,k=W(M.z);M.cx-=(n.x-p.x)/2/k;M.cy-=(n.y-p.y)/2/k;zoomAt((n.x+o.x)/2,(n.y+o.y)/2,Math.log2(d1/d0),true)}
+  p.x=n.x;p.y=n.y;
+});
+for(const t of["pointerup","pointercancel"])addEventListener(t,e=>M.ptr.delete(e.pointerId));
+addEventListener("resize",()=>{if(M.box&&M.box.isConnected)applySoon()});
+/* 押した位置にいちばん近いピン。ピンの絵の上だけが対象(小さいピンは半径10pxまで) */
+function nearPin(e){let b=null,m=1;for(const p of M.list){const r=p.el.getBoundingClientRect(),d=Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)/Math.max(10,r.width/2+1);if(d<=m){m=d;b=p.el}}return b}
+function zoomAt(px,py,dz,soon){const w=unpos(px,py),s=size();M.z=Math.min(20,Math.max(5,M.z+dz));const k=W(M.z);M.cx=w.x-(px-s.w/2)/k;M.cy=w.y-(py-s.h/2)/k;soon?applySoon():applyView()}
+function zoomMid(dz){const s=size();zoomAt(s.w/2,s.h/2,dz)}
+let raf=0;const applySoon=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;applyView(true)})};
+let full=0;
+function applyView(quick){
+  if(!M.box||!M.box.clientWidth)return;
+  M.cx=Math.min(1,Math.max(0,M.cx));M.cy=Math.min(.95,Math.max(.05,M.cy));
+  M.lb.textContent=M.layer==="std"?"航空写真":"地図";drawTiles();drawRoads();clearTimeout(full);if(quick===true){for(const p of M.list){const q=pos(p.x,p.y);p.el.style.transform=`translate(${q.x}px,${q.y}px)`}full=setTimeout(()=>applyView(),140)}else drawPins();drawGps();countsSoon();saveView();
+}
+function clearTiles(){for(const t of M.tiles.values())t.el.remove();M.tiles.clear()}
+function drawTiles(){
+  const L=LAYERS[M.layer],s=size(),tz=Math.min(L.max,Math.max(5,Math.round(M.z+(M.layer==="photo"&&devicePixelRatio>1.5?1:0)))),n=2**tz,sc=W(M.z)/W(tz)*256,a=unpos(0,0),b=unpos(s.w,s.h),need=new Set();
+  for(let x=Math.floor(a.x*n);x<=Math.floor(b.x*n);x++)for(let y=Math.floor(a.y*n);y<=Math.floor(b.y*n);y++){
+    if(x<0||y<0||x>=n||y>=n)continue;const k=`${tz}/${x}/${y}`;need.add(k);
+    if(!M.tiles.has(k)){const el=h("img",{alt:"",draggable:"false",decoding:"async"});const t={el,z:tz,x,y,ok:false};el.addEventListener("load",()=>{t.ok=true;el.classList.add("on");if(M.tiles.has(k))applySoon()});el.addEventListener("error",()=>{t.bad=Date.now()});el.src=`https://cyberjapandata.gsi.go.jp/xyz/${L.u}/${k}.${L.e}`;M.tl.append(el);M.tiles.set(k,t)}
+  }
+  let all=true;for(const k of need)if(!M.tiles.get(k).ok&&!M.tiles.get(k).bad)all=false;
+  for(const[k,t]of M.tiles){
+    /* 新しい段の絵がそろうまでは、前の段の絵を下に残しておく */
+    if(!need.has(k)&&(all||t.z===tz||!t.ok)){t.el.remove();M.tiles.delete(k);continue}
+    if(t.bad&&Date.now()-t.bad>4000&&need.has(k)){t.bad=0;t.el.src=t.el.src.split("?")[0]+"?r="+Date.now()}
+    const m=W(M.z)/2**t.z,p=pos(t.x/2**t.z,t.y/2**t.z);t.el.style.cssText=`transform:translate(${p.x}px,${p.y}px);width:${m+.6}px;height:${m+.6}px;z-index:${t.z===tz?2:1}`;
+  }
+}
+/* ---------- 道路:航空写真の上に、道幅に合わせた太さの線を重ねる(国土地理院の道路中心線) ---------- */
+const RD={on:LS.get("vh-road")!=="0",t:new Map(),z:16};
+const rdWidth=p=>{const s=String(p&&p.rnkWidth||"");return/^3m未満/.test(s)?2.6:/^3m/.test(s)?4.4:/^5\.5m/.test(s)?8:/^13m/.test(s)?15:/^19\.5m/.test(s)?21:4.4};
+/* 2=高速・都市高速(緑) 1=国道・県道・幅5.5m以上の道(黄) 0=ほかの道(青) */
+const RCOL=["#5AB4FF","#FFF01F","#0BE85C"];
+const rdKind=(p,w)=>{const e=Object.entries(p||{}),v=e.map(x=>x[1]);if(v.includes("高速自動車国道等")||v.includes("有料")||e.some(([k,x])=>/motorway/i.test(k)&&(String(x)==="1"||x==="高速道路")))return 2;return w>=8||v.includes("国道")||v.includes("主要道路")||v.includes("都道府県道")?1:0};
+async function loadRoad(k,o){
+  try{
+    const r=await fetch(`https://cyberjapandata.gsi.go.jp/xyz/experimental_rdcl/${k}.geojson`);
+    if(r.status===404){o.l=[];o.ok=true;return}if(!r.ok)throw 0;
+    const l=[];for(const f of(await r.json()).features||[]){if(f.properties&&f.properties.type==="庭園路")continue;const g=f.geometry||{},w=rdWidth(f.properties),c0=rdKind(f.properties,w);for(const c of g.type==="LineString"?[g.coordinates]:g.type==="MultiLineString"?g.coordinates:[]){const a=[];for(const q of c){const p=toXY(+q[1],+q[0]);if(Number.isFinite(p.x)&&Number.isFinite(p.y))a.push(p.x,p.y)}if(a.length>3)l.push({w,a,c:c0})}}
+    o.l=l;o.ok=true;applySoon();
+  }catch(e){o.bad=Date.now()}
+}
+function drawRoads(){
+  const cv=M.roads,show=RD.on&&M.layer==="photo"&&M.z>=15;M.rb.hidden=M.layer!=="photo";M.rb.setAttribute("aria-pressed",String(RD.on));cv.hidden=!show;M.rh.hidden=!(RD.on&&M.layer==="photo"&&M.z<15);if(!show)return;
+  const s=size(),d=Math.min(2,devicePixelRatio||1),n=2**RD.z,a=unpos(0,0),b=unpos(s.w,s.h),k=W(M.z),ox=s.w/2-M.cx*k,oy=s.h/2-M.cy*k,need=[];
+  if(cv.width!==Math.round(s.w*d)||cv.height!==Math.round(s.h*d)){cv.width=Math.round(s.w*d);cv.height=Math.round(s.h*d)}
+  for(let x=Math.floor(a.x*n);x<=Math.floor(b.x*n);x++)for(let y=Math.floor(a.y*n);y<=Math.floor(b.y*n);y++){const q=`${RD.z}/${x}/${y}`;let o=RD.t.get(q);if(!o||o.bad&&Date.now()-o.bad>8000){o={};RD.t.set(q,o);loadRoad(q,o)}need.push(q)}
+  if(RD.t.size>300)for(const q of RD.t.keys()){if(RD.t.size<=200)break;if(!need.includes(q))RD.t.delete(q)}
+  const g=cv.getContext("2d"),px=k/(40075016.7*Math.cos(toLL(M.cx,M.cy).lat*rad));g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,s.w,s.h);g.lineCap=g.lineJoin="round";
+  const by=new Map();for(const q of need){const o=RD.t.get(q);if(o&&o.l)for(const l of o.l){const q=l.c*100+l.w;let p=by.get(q);if(!p)by.set(q,p=[]);p.push(l.a)}}
+  for(const[q,ls]of[...by].sort((x,y)=>x[0]-y[0])){const c0=Math.floor(q/100);g.strokeStyle=RCOL[c0];g.lineWidth=c0?Math.max(4,(q-c0*100)*px*1.15):Math.max(2.5,(q-c0*100)*px);g.beginPath();for(const c of ls){g.moveTo(c[0]*k+ox,c[1]*k+oy);for(let i=2;i<c.length;i+=2)g.lineTo(c[i]*k+ox,c[i+1]*k+oy)}g.stroke()}
+}
+
+/* ---------- 現在地 ---------- */
+let watch=null,follow=false;
+function drawGps(){if(!M.gps){M.dot.hidden=true;return}const w=toXY(M.gps.lat,M.gps.lng),p=pos(w.x,w.y),r=M.gps.acc/(40075016.7*Math.cos(M.gps.lat*rad))*W(M.z);M.dot.hidden=false;M.dot.style.transform=`translate(${p.x}px,${p.y}px)`;const i=M.dot.firstChild;i.style.width=i.style.height=Math.min(1500,r*2)+"px"}
+function goTo(lat,lng,z){const p=toXY(lat,lng);M.cx=p.x;M.cy=p.y;if(z)M.z=z;applyView()}
+function locate(){
+  if(!navigator.geolocation){toast("この端末では現在地を使えません");return}
+  follow=true;if(M.gps&&Date.now()-M.gps.t<30000){follow=false;goTo(M.gps.lat,M.gps.lng,Math.max(M.z,17.5));return}
+  toast("現在地を調べています…");if(watch!=null)navigator.geolocation.clearWatch(watch);
+  watch=navigator.geolocation.watchPosition(g=>{M.gps={lat:g.coords.latitude,lng:g.coords.longitude,acc:g.coords.accuracy||30,t:Date.now()};if(follow){follow=false;goTo(M.gps.lat,M.gps.lng,Math.max(M.z,17.5))}else if(M.box&&M.box.clientWidth)drawGps()},
+    e=>{if(follow){follow=false;toast(e.code===1?"現在地の使用を許可してください(ブラウザの設定)":"現在地が分かりませんでした")}},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+
+/* ---------- 住所 ---------- */
+const CITY={40131:"東区",40132:"博多区",40133:"中央区",40134:"南区",40135:"西区",40136:"城南区",40137:"早良区",40217:"筑紫野市",40218:"春日市",40219:"大野城市",40220:"宗像市",40221:"太宰府市",40223:"古賀市",40224:"福津市",40230:"糸島市",40231:"那珂川市",40341:"宇美町",40342:"篠栗町",40343:"志免町",40344:"須恵町",40345:"新宮町",40348:"久山町",40349:"粕屋町"};
+async function geo(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(u,{signal:c.signal});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}}
+async function townOf(ll){const j=await geo(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${ll.lat.toFixed(6)}&lon=${ll.lng.toFixed(6)}`),r=j&&j.results;return r?{ward:CITY[+r.muniCd]||"",town:r.lv01Nm&&r.lv01Nm!=="−"?String(r.lv01Nm).slice(0,40):""}:null}
+async function findPlace(q){const j=await geo("https://msearch.gsi.go.jp/address-search/AddressSearch?q="+encodeURIComponent(q)),l=Array.isArray(j)?j.filter(x=>x&&x.geometry&&Array.isArray(x.geometry.coordinates)):[];const f=l.find(x=>/福岡県/.test(x.properties&&x.properties.title||""))||l[0];return f?{lng:+f.geometry.coordinates[0],lat:+f.geometry.coordinates[1],title:String(f.properties&&f.properties.title||"")}:null}
+async function goPlace(q){if(!q)return;const p=await findPlace(/[都道府県市]/.test(q)?q:"福岡県"+q)||await findPlace(q);if(!p||!Number.isFinite(p.lat)){toast("見つかりませんでした。町名で試してください");return}goTo(p.lat,p.lng,17);toast(p.title)}
+
+async function movePin(id,ll){M.moving=null;const t=await townOf(ll);if(await write(()=>S.db.doc("customers/"+id).update({lat:ll.lat,lng:ll.lng,...(t?{town:t.town}:{})})))toast("ピンを動かしました");renderMap()}
+function showOnMap(c){closeSheet();S.tab="map";M.filter="all";M.flash=c.id;render();requestAnimationFrame(()=>goTo(c.lat,c.lng,18.5))}
+
+
+const S={b:"all",customers:[],me:null,canWrite:null,tab:"map",q:"",ward:"all",f:"all",period:"week",ps:{},db:null,user:null,assets:null,dl:null,limit:80,timer:0};
+const $=id=>document.getElementById(id);
+function h(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs||{})){if(v==null||v===false)continue;if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="style")e.style.cssText=v;else e.setAttribute(k,v===true?"":v)}for(const k of kids.flat()){if(k==null||k===false)continue;e.append(k.nodeType?k:document.createTextNode(String(k)))}return e}
+const ymd=d=>d.toLocaleDateString("sv-SE");
+const today=()=>ymd(new Date());
+const fmtDate=d=>{if(!d)return"";const[y,m,dd]=d.slice(0,10).split("-");return `${+m}/${+dd}`};
+const fmtDT=iso=>{const d=new Date(iso);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
+function toast(msg){const t=h("div",{class:"toast",role:"status"},msg);document.body.append(t);setTimeout(()=>t.remove(),2600)}
+function closeSheet(){$("sheetRoot").replaceChildren();clearInterval(S.timer)}
+function sheet(title,sub,...content){
+  clearInterval(S.timer);
+  const sc=h("div",{class:"scrim",onclick:e=>{if(e.target===sc&&!S.inSession)closeSheet()}},
+    h("div",{class:"sheet",role:"dialog","aria-modal":"true","aria-label":title},
+      h("div",{class:"head"},h("div",{},h("h2",{},title),sub?h("div",{class:"addr",style:"color:var(--muted);font-size:13px"},sub):null),h("button",{class:"x","aria-label":"閉じる",onclick:()=>{S.inSession=false;closeSheet()}},"×")),
+      ...content));
+  $("sheetRoot").replaceChildren(sc);
+}
+const canW=()=>S.canWrite!==false;
+const addrOf=c=>c.address||c.town||"";
+const fullAddr=c=>"福岡県"+(/^福岡市/.test(c.ward||"")||c.ward&&!/区$/.test(c.ward)?"":"福岡市")+(c.ward||"")+addrOf(c);
+const gpos=c=>hasPos(c)?`${c.lat.toFixed(6)},${c.lng.toFixed(6)}`:fullAddr(c);
+const mapsSearch=c=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(c.name&&addrOf(c)?c.name+" "+fullAddr(c):gpos(c));
+const mapsNav=c=>"https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(gpos(c));
+
+const STATUS=[{k:"new",l:"まだ",c:"#8A9490"},{k:"seen",l:"行った",c:"#1F66B5"},{k:"a",l:"◎",c:"#1B8A4B"},{k:"b",l:"○",c:"#D99A00"},{k:"c",l:"×",c:"#C0392B"},{k:"deal",l:"案件",c:"#E8A800"}];
+const SMAP=Object.fromEntries(STATUS.map(s=>[s.k,s])),AFF=["a","b","c"],DOW=["日","月","火","水","木","金","土"],KINDS=["土地","戸建て","マンション","アパート","ビル・店舗","賃貸管理"];
+const DAY=864e5,custOf=id=>S.customers.find(c=>c.id===id),dispName=c=>c.name||"(会社名なし)",mapColor=k=>SMAP[k].c;
+const staleDays=()=>+LS.get("gy-stale")||14;
+const lastV=c=>c.visits.length?c.visits[c.visits.length-1]:null;
+const ago=c=>{const v=lastV(c);return v?Math.round((Date.parse(today())-Date.parse(ymd(new Date(v.at))))/DAY):null};
+const kindOf=c=>c.aff==="c"?"c":c.visits.some(v=>v.deal)?"deal":c.aff||(c.visits.length?"seen":"new");
+const isDue=c=>!!c.nextDate&&c.nextDate<=today();
+const isStale=c=>!c.nextDate&&c.aff!=="c"&&ago(c)!=null&&ago(c)>=staleDays();
+const needGo=c=>isDue(c)||isStale(c);
+const closedToday=c=>(c.off||[]).includes(new Date().getDay());
+const agoText=c=>{const a=ago(c);return a==null?"まだ行っていない":a<=0?"今日行った":a===1?"昨日行った":`${a}日前に行った`};
+/* 形=どんな会社か、色と中の字=相性 */
+const BIZ=[{k:"sale",l:"売買",d:"M17 1L33 14V32H23L17 41L11 32H1V14Z"},{k:"med",l:"仲介",d:"M17 1L33 18L17 41L1 18Z"},{k:"rent",l:"賃貸",d:"M4 2H30Q33 2 33 5V29Q33 32 30 32H23L17 41L11 32H4Q1 32 1 29V5Q1 2 4 2Z"}],BMAP=Object.fromEntries(BIZ.map(b=>[b.k,b]));
+const PIN="M17 1C8 1 1 8 1 17c0 11 16 24 16 24s16-13 16-24C33 8 26 1 17 1z",bizOf=c=>BMAP[c.biz]?c.biz:"";
+const guessBiz=n=>/賃貸|アパマン|エイブル|ミニミニ/.test(n)?"rent":/売買|買取/.test(n)?"sale":/仲介/.test(n)?"med":"";
+const mark=(k,biz)=>{const s=h("span",{class:"mk"}),x=k==="deal"?"★":AFF.includes(k)?SMAP[k].l:"",t=x?`<text x="17" y="${biz==="sale"?27:25}" text-anchor="middle" font-size="${k==="c"?23:18}" font-weight="900" fill="#fff" stroke="none">${x}</text>`:"";s.innerHTML=`<svg viewBox="0 0 34 42" fill="${SMAP[k].c}" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="${BMAP[biz]?BMAP[biz].d:PIN}"/>${t}</svg>`;return s.firstChild};
+const bizRow=(cur,f)=>{let v=cur||"";const box=h("div",{class:"affs biz"}),draw=()=>box.replaceChildren(...BIZ.map(b=>h("button",{type:"button",class:"aff","aria-pressed":String(v===b.k),onclick:()=>{v=v===b.k?"":b.k;draw();f(v)}},mark("new",b.k),b.l)));draw();return box};
+
+/* ---------- 画面 ---------- */
+function render(){
+  const go=S.customers.filter(needGo).length;$("n-today").textContent=go||"";$("n-all").textContent=S.customers.length||"";
+  for(const b of document.querySelectorAll(".tab"))b.setAttribute("aria-selected",String(b.dataset.tab===S.tab));
+  $("mapView").hidden=S.tab!=="map";$("listView").hidden=S.tab!=="all"&&S.tab!=="today";$("statsView").hidden=S.tab!=="stats";$("add").hidden=S.tab!=="all"||!S.db;
+  if(!S.db)return;
+  if(S.tab==="map")renderMap();else if(S.tab==="stats")renderStats();else renderList();
+}
+const card=c=>{const k=kindOf(c),v=lastV(c);return h("button",{class:"card",onclick:()=>openAg(c.id)},h("span",{class:"stripe",style:`background:${SMAP[k].c}`}),h("span",{class:"body"},
+  h("span",{class:"name"},h("i",{class:"mm"},mark(k,bizOf(c))),dispName(c),v&&v.result==="away"?h("em",{},"前回は留守"):null),
+  h("span",{class:"addr"},(c.ward||"")+addrOf(c)||"住所なし",c.person?`・${c.person}さん`:""),
+  h("span",{class:"meta"},bizOf(c)?h("span",{},BMAP[c.biz].l):null,h("span",{},agoText(c)),c.nextDate?h("b",{class:isDue(c)?"due":""},`次 ${fmtDate(c.nextDate)}`):null,closedToday(c)?h("b",{class:"due"},"今日は定休日"):null)))};
+const norm=s=>String(s||"").normalize("NFKC").toLowerCase().replace(/[\s・()\-ー]/g,"");
+function renderList(){
+  const td=S.tab==="today";$("filters").hidden=td;const near=c=>hasPos(c)?(()=>{const q=toXY(c.lat,c.lng);return Math.hypot(q.x-M.cx,q.y-M.cy)})():9;
+  if(td){
+    const rank=c=>({deal:0,a:1,b:2,seen:3})[kindOf(c)]??4,by=(a,b)=>rank(a)-rank(b)||ago(b)-ago(a),d=S.customers.filter(isDue).sort((a,b)=>a.nextDate<b.nextDate?-1:a.nextDate>b.nextDate?1:by(a,b)),s=S.customers.filter(isStale).sort(by);
+    $("list").replaceChildren(...[d.length?h("div",{class:"group"},`約束の日が来た ${d.length}社`):null,...d.map(card),s.length?h("div",{class:"group"},`${staleDays()}日以上行っていない ${s.length}社`):null,...s.slice(0,S.limit).map(card),s.length>S.limit?more(s.length):null,
+      d.length||s.length?null:h("div",{class:"empty"},h("h2",{},"今日行く会社はありません"),`「次に行く日」が来た会社と、${staleDays()}日以上行っていない会社が、ここに並びます。`)].filter(Boolean));return;
+  }
+  const wards=[...new Set(S.customers.map(c=>c.ward||"その他"))].sort(),chip=(on,l,f)=>h("button",{class:"chip","aria-pressed":String(on),onclick:()=>{f();S.limit=80;renderList()}},l);
+  $("wards").replaceChildren(chip(S.ward==="all","全部の区",()=>S.ward="all"),...wards.map(w=>chip(S.ward===w,w,()=>S.ward=w)));
+  $("kinds").replaceChildren(chip(S.f==="all","全部",()=>S.f="all"),...STATUS.map(s=>chip(S.f===s.k,h("span",{class:"ck"},mark(s.k),s.l),()=>S.f=s.k)));
+  $("bizs").replaceChildren(chip(S.b==="all","全部の形",()=>S.b="all"),...BIZ.map(b=>chip(S.b===b.k,h("span",{class:"ck"},mark("new",b.k),b.l),()=>S.b=b.k)),chip(S.b==="","形がまだ",()=>S.b=""));
+  const q=norm(S.q),l=S.customers.filter(c=>(S.ward==="all"||(c.ward||"その他")===S.ward)&&(S.f==="all"||kindOf(c)===S.f)&&(S.b==="all"||bizOf(c)===S.b)&&(!q||norm([c.name,c.person,addrOf(c),c.ward,c.tel,c.memo].join(" ")).includes(q))).map(c=>[near(c),c]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);
+  $("list").replaceChildren(h("div",{class:"group"},`${l.length}社(地図の真ん中から近い順)`),...l.slice(0,S.limit).map(card),...(l.length>S.limit?[more(l.length)]:[]),...(S.customers.length?[]:[h("div",{class:"empty"},h("h2",{},"まだ会社がありません"),"地図を押して登録するか、メニューの「会社リストを取り込む」で、マイマップのリストをまとめて入れられます。")]));
+}
+const more=n=>h("button",{class:"btn wide",onclick:()=>{S.limit+=100;renderList()}},`もっと見る(残り${n-S.limit}社)`);
+function renderStats(){
+  const t=today(),d0={today:t,week:(()=>{const d=new Date();d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)})(),month:t.slice(0,8)+"01",all:""}[S.period];
+  const vs=S.customers.flatMap(c=>c.visits.filter(v=>ymd(new Date(v.at))>=d0).map(v=>({...v,c}))),cnt=l=>({n:l.length,met:l.filter(v=>v.result==="met").length,co:new Set(l.map(v=>v.c.id)).size,deal:l.filter(v=>v.deal).length}),a=cnt(vs),pct=(x,y)=>y?Math.round(x/y*100)+"%":"—",kpi=(l,v,s)=>h("div",{class:"kpi"},h("span",{},l),h("b",{},v),h("span",{},s||" "));
+  const deals=vs.filter(v=>v.deal).sort((x,y)=>x.at<y.at?1:-1),ids=[...new Set(vs.map(v=>v.by))];
+  $("statsView").replaceChildren(...[h("div",{class:"chips",style:"padding:12px 0"},[["today","今日"],["week","今週"],["month","今月"],["all","全部"]].map(([k,l])=>h("button",{class:"chip","aria-pressed":String(S.period===k),onclick:()=>{S.period=k;renderStats()}},l))),
+    h("div",{class:"kpis"},kpi("訪問",a.n+"件",`${a.co}社`),kpi("会えた",a.met+"件",`会えた率 ${pct(a.met,a.n)}`),kpi("もらった案件",a.deal+"件",`会えた${a.met}件のうち ${pct(a.deal,a.met)}`),kpi("◎の会社",S.customers.filter(c=>c.aff==="a").length+"社","今の数")),
+    h("div",{class:"block"},h("h3",{},"会社の内訳(今の数)"),STATUS.map(s=>{const n=S.customers.filter(c=>kindOf(c)===s.k).length;return h("div",{class:"fr3"},h("span",{class:"ck"},mark(s.k),s.l),h("span",{class:"bar"},h("i",{style:`width:${S.customers.length?n/S.customers.length*100:0}%;background:${s.c}`})),h("b",{},n+"社"))})),
+    h("div",{class:"block"},h("h3",{},"どちらが強い会社か"),[...BIZ,{k:"",l:"まだ"}].map(b=>{const l=S.customers.filter(c=>bizOf(c)===b.k),n=l.length;return h("div",{class:"fr3"},h("span",{class:"ck"},mark("new",b.k),b.l),h("span",{class:"bar"},h("i",{style:`width:${S.customers.length?n/S.customers.length*100:0}%;background:#8A9490`})),h("b",{},n+"社"))})),
+    C.members.length>1&&ids.length?h("div",{class:"block"},h("h3",{},"人ごと"),h("table",{class:"ptable"},h("tr",{},["名前","訪問","会えた","案件"].map(x=>h("th",{},x))),ids.map(i=>{const x=cnt(vs.filter(v=>v.by===i));return h("tr",{},h("td",{},whoOf(i)),h("td",{},x.n),h("td",{},`${x.met} (${pct(x.met,x.n)})`),h("td",{},x.deal))}))):null,
+    h("div",{class:"block"},h("h3",{},"もらった案件"),deals.length?h("ul",{class:"log"},deals.slice(0,100).map(v=>h("li",{},h("button",{class:"txt",onclick:()=>openAg(v.c.id)},h("span",{class:"when"},fmtDate(ymd(new Date(v.at)))+" "),h("b",{},dispName(v.c)),h("br"),v.dealText||"(内容なし)")))):h("div",{class:"note",style:"margin:0"},"この期間の案件はまだありません"))].filter(Boolean));
+}
+const whoOf=id=>id===S.me?"自分":(m=>m?m.name||m.email.split("@")[0]:"スタッフ")(C.members.find(m=>m.uid===id));
+
+/* ---------- 記録 ---------- */
+const docOf=id=>S.db.doc("x/"+id),save=(id,p)=>write(()=>docOf(id).update({...p,updatedAt:new Date().toISOString()}));
+const same=(a,b)=>a.at===b.at&&a.by===b.by;
+const newVisit=r=>({at:new Date().toISOString(),by:S.me,result:r,note:""});
+const blank=()=>({name:"",person:"",tel:"",fax:"",ward:"",town:"",address:"",license:"",off:[],kinds:[],memo:"",biz:"",aff:"",nextDate:"",visits:[],photos:[],owner:S.me,createdAt:new Date().toISOString()});
+let busy=false;const once=async f=>{if(busy)return;busy=true;try{await f()}finally{busy=false}};
+function resultBtns(f){return h("div",{class:"quick"},h("button",{class:"met",onclick:()=>once(()=>f("met"))},"会えた",h("small",{},"担当者と話せた")),h("button",{class:"away",onclick:()=>once(()=>f("away"))},"留守だった",h("small",{},"担当者がいなかった")))}
+function openNewPin(ll){
+  const n=h("input",{id:"n-name",placeholder:"あとからでも入れられます",autocomplete:"off"});
+  const add=async r=>{const id=newId(),v=r?newVisit(r):null;if(!await write(()=>docOf(id).set({...blank(),name:n.value.trim(),lat:ll.lat,lng:ll.lng,visits:v?[v]:[]})))return;
+    M.flash=id;townOf(ll).then(t=>{if(t&&(t.ward||t.town))docOf(id).update(t).catch(()=>{})});if(r==="met")openMet(id,v);else{closeSheet();toast(r?"留守で記録しました":"登録しました");render()}};
+  sheet("ここに会社を登録",null,field("会社名",n),resultBtns(add),h("button",{class:"btn wide",onclick:()=>once(()=>add(""))},"まだ行っていない(登録だけ)"));
+}
+async function record(id,r){const c=custOf(id);if(!c)return;const v=newVisit(r),p={visits:[...c.visits,v]};if(isDue(c))p.nextDate="";if(!await save(id,p))return;M.flash=id;if(r==="met")openMet(id,v);else{closeSheet();toast("留守で記録しました");render()}}
+const addDays=n=>{const d=new Date();d.setDate(d.getDate()+n);return ymd(d)};
+function affRow(cur,f){let v=cur||"";const box=h("div",{class:"affs"}),draw=()=>box.replaceChildren(...AFF.map(k=>h("button",{type:"button",class:"aff "+k,"aria-pressed":String(v===k),onclick:()=>{v=v===k?"":k;draw();f(v)}},SMAP[k].l)));draw();return box}
+/* 会えた訪問の中身(あとから直すときも同じ画面) */
+function openMet(id,v){
+  const c=custOf(id);if(!c){closeSheet();return}
+  let biz=bizOf(c),aff=c.aff||"",deal=!!v.deal,nd=c.nextDate||"";
+  const note=h("textarea",{id:"v-note",rows:2,placeholder:"話した内容、担当者の名前など"},v.note||""),dt=h("textarea",{id:"v-deal",rows:2,placeholder:"例:野芥の中古戸建て、来週 資料をもらう"},v.dealText||""),dbox=h("div",{hidden:!deal},field("どんな案件?",dt));
+  const db=h("button",{type:"button",class:"btn wide dealb","aria-pressed":String(deal),onclick:()=>{deal=!deal;db.setAttribute("aria-pressed",String(deal));dbox.hidden=!deal;if(deal)dt.focus()}},"★ 案件をもらえた");
+  const date=h("input",{type:"date",id:"v-next",value:nd,onchange:()=>{nd=date.value;dr()}}),chips=h("div",{class:"chips",style:"flex-wrap:wrap;margin-bottom:8px"}),dr=()=>chips.replaceChildren(...[["","決めない"],[addDays(7),"1週間後"],[addDays(14),"2週間後"],[addDays(30),"1か月後"]].map(([d,l])=>h("button",{type:"button",class:"chip","aria-pressed":String(nd===d),onclick:()=>{nd=d;date.value=d;dr()}},l)));dr();
+  sheet("会えた",dispName(c),h("div",{class:"block"},h("h3",{},"相性"),affRow(aff,x=>aff=x)),h("div",{class:"block"},h("h3",{},"どちらが強い会社?"),bizRow(biz,x=>biz=x)),db,dbox,field("メモ",note),h("div",{class:"block"},h("h3",{},"次に行く日"),chips,date),
+    h("div",{class:"savebar"},h("button",{class:"btn primary wide",style:"margin:0",onclick:()=>once(async()=>{const cur=custOf(id);if(!cur){closeSheet();return}
+      const nv={...v,note:note.value.trim()};delete nv.deal;delete nv.dealText;if(deal){nv.deal=true;nv.dealText=dt.value.trim()}
+      if(await save(id,{aff,biz,nextDate:nd,visits:cur.visits.map(x=>same(x,v)?nv:x)})){closeSheet();toast("保存しました");render()}})},"保存する")));
+}
+function openAg(id,at){
+  const c=custOf(id);if(!c){closeSheet();return}const k=kindOf(c),row=(l,v)=>v?[h("dt",{},l),h("dd",{},v)]:[],tel=String(c.tel||"").replace(/[^\d+]/g,"");
+  const link=(t,u)=>h("a",{class:"btn",href:u,target:"_blank",rel:"noopener"},t);
+  sheet(dispName(c),[k==="new"||k==="seen"?"":SMAP[k].l,agoText(c),closedToday(c)?"今日は定休日":""].filter(Boolean).join("・"),
+    resultBtns(r=>record(id,r)),
+    h("div",{class:"actions"},tel?h("a",{class:"btn",href:"tel:"+tel},"電話する"):null,hasPos(c)||addrOf(c)?link("ナビ",mapsNav(c)):null,hasPos(c)||addrOf(c)?link("Googleマップ",mapsSearch(c)):null,h("button",{class:"btn",onclick:()=>openPhotos(id)},`写真${c.photos&&c.photos.length?` ${c.photos.length}枚`:""}`)),
+    h("div",{class:"block"},h("h3",{},"相性"),affRow(c.aff,x=>once(async()=>{if(await save(id,{aff:x}))toast("変えました")}))),
+    h("div",{class:"block"},h("h3",{},"どちらが強い会社?(ピンの形)"),bizRow(bizOf(c),x=>once(async()=>{if(await save(id,{biz:x}))toast("変えました")})),c.name?h("a",{class:"btn wide",style:"margin:10px 0 0",target:"_blank",rel:"noopener",href:"https://www.google.com/search?q="+encodeURIComponent(`"${c.name.replace(/^[(]?(株|有|同)[)]\s*|[(](株|有|同)[)]|株式会社|有限会社|合同会社/g,"").trim()}" 福岡市 ${c.ward||""} 不動産 売買 賃貸 物件`)},"扱っている物件を調べる"):null),
+    h("div",{class:"block"},h("dl",{},row("次に行く日",c.nextDate&&fmtDate(c.nextDate)),row("担当者",c.person),row("電話",c.tel),row("住所",(c.ward||"")+addrOf(c)),row("定休日",(c.off||[]).map(i=>DOW[i]).join("・")),row("得意",(c.kinds||[]).join("・")),row("FAX",c.fax),row("免許",c.license),row("メモ",c.memo)),h("button",{class:"btn wide",style:"margin:10px 0 0",onclick:()=>openForm(id)},"会社の情報を直す")),
+    c.photos&&c.photos.length?thumbs(c):null,
+    h("div",{class:"block"},h("h3",{},`これまでの訪問 ${c.visits.length}回`),c.visits.length?h("ul",{class:"log"},[...c.visits].reverse().map(v=>h("li",{},h("span",{class:"when"},`${fmtDT(v.at)}・${whoOf(v.by)}`),h("br"),h("b",{},v.result==="met"?"会えた":"留守"),v.deal?h("b",{class:"dl"}," ★案件 "+(v.dealText||"")):null,v.note?h("div",{},v.note):null,h("span",{class:"lk"},v.result==="met"&&v.by===S.me?h("button",{onclick:()=>openMet(id,v)},"直す"):null,h("button",{onclick:()=>openUndo(id,v)},"消す"))))):h("div",{class:"note",style:"margin:0"},"まだありません")),
+    h("div",{class:"actions"},hasPos(c)?h("button",{class:"btn",onclick:()=>showOnMap(c)},"地図で見る"):null,h("button",{class:"btn",onclick:()=>{M.moving=id;closeSheet();S.tab="map";render()}},hasPos(c)?"ピンを動かす":"地図で場所を決める"),at?h("button",{class:"btn",onclick:()=>openNewPin(at)},"すぐ隣に別の会社を登録"):null),
+    delBtn(id));
+}
+function delBtn(id){let sure=false;const b=h("button",{class:"btn danger wide",onclick:()=>once(async()=>{if(!sure){sure=true;b.textContent="本当に削除する(記録も消えます)";return}const c=custOf(id);if(await write(()=>docOf(id).delete())){for(const p of c&&c.photos||[])S.assets.delete(p.id).catch(()=>{});closeSheet();toast("削除しました")}})},"この会社を削除");return b}
+function openForm(id){
+  const c=id?custOf(id):blank();if(!c)return;const i=(k,p,t)=>h("input",{id:"f-"+k,value:c[k]||"",placeholder:p||"",autocomplete:"off",type:t||"text"}),e={name:i("name"),person:i("person"),tel:i("tel","","tel"),ward:i("ward","例:早良区、春日市"),address:h("input",{id:"f-address",value:addrOf(c),placeholder:"例:野芥3-1-2",autocomplete:"off"}),nextDate:i("nextDate","","date"),memo:h("textarea",{id:"f-memo",rows:3},c.memo||"")};
+  const off=new Set(c.off||[]),kinds=new Set(c.kinds||[]),tog=(set,v,l)=>{const b=h("button",{type:"button",class:"chip","aria-pressed":String(set.has(v)),onclick:()=>{set.has(v)?set.delete(v):set.add(v);b.setAttribute("aria-pressed",String(set.has(v)))}},l);return b};
+  sheet(id?"会社の情報を直す":"会社を追加",id?dispName(c):null,h("form",{onsubmit:ev=>{ev.preventDefault();once(async()=>{
+      const d=Object.fromEntries(Object.entries(e).map(([k,x])=>[k,x.value.trim()]));d.off=[...off].sort();d.kinds=[...kinds];if(!d.name&&!d.address){toast("会社名か住所を入れてください");return}
+      if(id){if(await save(id,d)){toast("保存しました");openAg(id)}return}
+      const nid=newId();if(!await write(()=>docOf(nid).set({...c,...d})))return;toast("追加しました");openAg(nid);
+      if(d.address){const p=await findPlace(fullAddr(d));if(p&&Number.isFinite(p.lat))docOf(nid).update({lat:p.lat,lng:p.lng}).catch(()=>{});else toast("住所の場所が見つかりませんでした。「地図で場所を決める」から置けます")}})}},
+    field("会社名",e.name),field("担当者",e.person),field("電話",e.tel),h("div",{class:"grid2"},field("区・市町村",e.ward),field("町名・番地",e.address)),field("次に行く日",e.nextDate),
+    h("div",{class:"f2"},"定休日",h("div",{class:"chips",style:"flex-wrap:wrap"},DOW.map((l,n)=>tog(off,n,l)))),h("div",{class:"f2"},"得意な種類",h("div",{class:"chips",style:"flex-wrap:wrap"},KINDS.map(l=>tog(kinds,l,l)))),field("メモ",e.memo),
+    h("div",{class:"savebar"},h("button",{class:"btn primary wide",style:"margin:0",type:"submit"},"保存する"))));
+}
+function myLast(){let b=null;for(const c of S.customers)for(const v of c.visits)if(v.by===S.me&&(!b||v.at>b.v.at))b={c,v};return b}
+function openUndo(id,v){const c=custOf(id);if(!c)return;sheet("この記録を消しますか?",dispName(c),h("div",{class:"block"},`${fmtDT(v.at)}・${v.result==="met"?"会えた":"留守"}`,v.deal?h("div",{},"★案件 "+(v.dealText||"")):null),h("button",{class:"btn danger wide",onclick:()=>once(async()=>{const cur=custOf(id);if(cur&&await save(id,{visits:cur.visits.filter(x=>!same(x,v))})){closeSheet();toast("記録を消しました");render()}})},"記録を消す"),h("button",{class:"btn wide",onclick:closeSheet},"やめる"),h("div",{class:"note"},"会社の情報とピンは残ります。"))}
+
+/* ---------- 地図(業者マップ用) ---------- */
+function openPin(id,at){
+  const b=M.list.find(p=>p.c.id===id);if(!b){openAg(id,at);return}const q=pos(b.x,b.y),g=M.list.filter(p=>{const r=pos(p.x,p.y);return Math.hypot(r.x-q.x,r.y-q.y)<=9}).map(p=>p.c);
+  if(g.length<2){openAg(id,at);return}
+  sheet(`この場所に${g.length}社あります`,"会社を選んでください",h("div",{class:"list"},g.map(card)),at?h("button",{class:"btn wide",style:"margin-top:12px",onclick:()=>openNewPin(at)},"ここに別の会社を登録"):null);
+}
+const ORDER={new:0,seen:1,c:1,b:2,a:3,deal:4};
+function renderMap(){
+  const v=$("mapView");if(!M.box)buildBox();
+  if(M.box.parentNode!==v)v.replaceChildren(h("div",{id:"m-count"}),h("div",{id:"m-legend"}),M.box,h("div",{class:"note"},"会社のピンを押すと記録できます。何もない所を押すと、新しい会社を登録できます。形は、家=売買、ひし形=仲介、四角=賃貸、しずく=まだ分からない会社です。小さい「✓」は前回会えた、「留」は前回留守、赤い点は「そろそろ行く会社」です。"));
+  M.banner.hidden=!M.moving;M.undo.hidden=!!M.moving||!myLast();M.wait.hidden=!!S.loaded;M.wait.textContent=S.net===false?"通信できません":"読み込んでいます…";applyView();
+}
+function counts(){
+  const t=today(),td=S.customers.flatMap(c=>c.visits.filter(v=>v.by===S.me&&ymd(new Date(v.at))===t)),met=td.filter(v=>v.result==="met").length,here=pinsHere(),box=(cls,l,n,u)=>h("div",{class:cls},h("span",{},l),h("b",{},n),h("span",{},u));
+  $("m-count").replaceChildren(h("div",{class:"vcount"},box("main","今日の訪問",td.length,"件"),box("","今日会えた",met,"件"),box("","そろそろ行く",S.customers.filter(needGo).length,"社")));
+  M.today.replaceChildren("今日 ",h("b",{},td.length),"件・会えた ",h("b",{},met),"件");
+  const old=document.querySelector("#m-legend .legend"),sl=old?old.scrollLeft:0,n=Object.fromEntries(STATUS.map(s=>[s.k,0]));for(const c of here)n[kindOf(c)]++;
+  const chip=(k,...x)=>h("button",{class:"chip","aria-pressed":String(M.filter===k),onclick:()=>{M.filter=M.filter===k?"all":k;applyView()}},...x),leg=h("div",{class:"chips legend"},chip("all",`画面内 ${here.length}社`),chip("go",h("i",{style:"background:#e11"}),`そろそろ ${here.filter(needGo).length}`),STATUS.map(s=>chip(s.k,mark(s.k),`${s.l} ${n[s.k]}`)),BIZ.map(b=>chip("z:"+b.k,mark("new",b.k),`${b.l} ${here.filter(c=>c.biz===b.k).length}`)));
+  $("m-legend").replaceChildren(leg);leg.scrollLeft=sl;
+}
+function drawPins(){
+  const far=M.z<15;M.pins.classList.toggle("far",far);
+  M.list=pinsHere().map(c=>({c,k:kindOf(c)})).filter(({c,k})=>M.filter==="all"||(M.filter==="go"?needGo(c):M.filter.startsWith("z:")?c.biz===M.filter.slice(2):k===M.filter)).sort((p,q)=>ORDER[p.k]-ORDER[q.k]||q.c.lat-p.c.lat).map(({c,k})=>{
+    const w=toXY(c.lat,c.lng),p=pos(w.x,w.y),v=lastV(c),b=h("button",{class:`pin ${k}${bizOf(c)?" bz":""}${needGo(c)?" due":""}${M.flash===c.id?" flash":""}`,"data-id":c.id,"aria-label":`${dispName(c)} ${SMAP[k].l} ${agoText(c)}`,style:`transform:translate(${p.x}px,${p.y}px)`});
+    if(far)b.style.setProperty("--c",SMAP[k].c);else{b.append(mark(k,bizOf(c)));if(v)b.append(h("b",{class:v.result},v.result==="met"?"✓":"留"))}
+    return{el:b,x:w.x,y:w.y,c};
+  });
+  M.pins.replaceChildren(...M.list.map(p=>p.el));
+}
+
+/* ---------- リストの取り込み(マイマップの KML / KMZ) ---------- */
+async function unzipKml(buf){
+  const d=new DataView(buf),u=new Uint8Array(buf);let e=u.length-22;while(e>=0&&d.getUint32(e,true)!==0x06054b50)e--;if(e<0)throw Error("zip");
+  let p=d.getUint32(e+16,true);const n=d.getUint16(e+10,true);
+  for(let i=0;i<n;i++){
+    const m=d.getUint16(p+10,true),cs=d.getUint32(p+20,true),nl=d.getUint16(p+28,true),xl=d.getUint16(p+30,true),cl=d.getUint16(p+32,true),o=d.getUint32(p+42,true),name=new TextDecoder().decode(u.subarray(p+46,p+46+nl));
+    if(/\.kml$/i.test(name)){const s=o+30+d.getUint16(o+26,true)+d.getUint16(o+28,true),b=u.slice(s,s+cs);if(m===0)return new TextDecoder().decode(b);return await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()}
+    p+=46+nl+xl+cl;
+  }
+  throw Error("kml");
+}
+const nf=s=>String(s||"").normalize("NFKC").replace(/[\u2010-\u2015\u2212]/g,"-").replace(/\s+/g," ").trim();
+function parsePlace(name,vals,xy){
+  const v=vals.map(nf).filter(Boolean),r={...blank(),name:nf(name).slice(0,80),biz:guessBiz(nf(name)),visits:undefined,photos:undefined};
+  const ad=v.find(x=>/^〒/.test(x))||v.find(x=>/(都|道|府|県|市).{0,12}(区|市|町|村|郡)|福岡市/.test(x)&&!/免許|協会/.test(x))||"";let a=ad.replace(/^〒?\s*\d{3}-?\d{4}\s*/,"").replace(/^日本[、,]?\s*/,"").replace(/^福岡県/,"");
+  const m=a.match(/^福岡市\s*(\S{1,3}?区)\s*(.*)$/)||a.match(/^((?:[^\d\s]{1,5}郡)?[^\d\s]{1,6}?[市町村])\s*(.*)$/);if(m){r.ward=m[1];r.address=m[2].slice(0,120)}else r.address=a.slice(0,120);
+  const tel=x=>(x.match(/0\d{1,4}-?\d{1,4}-?\d{3,4}/)||[""])[0];
+  r.fax=tel(v.find(x=>/^FAX/i.test(x)&&tel(x))||"");r.tel=tel(v.find(x=>x!==ad&&!/FAX|免許/i.test(x)&&/^(TEL|電話)?[:\s]*0\d/i.test(x)&&tel(x))||"");
+  const li=v.find(x=>/免許番号:\s*\S/.test(x));if(li)r.license=li.replace(/^免許番号:\s*/,"").replace(/\s*所属協会.*$/,"").slice(0,60);
+  if(xy){r.lng=xy[0];r.lat=xy[1]}delete r.visits;delete r.photos;return r;
+}
+function parseKml(text){
+  const x=new DOMParser().parseFromString(text,"text/xml");if(x.getElementsByTagName("parsererror").length)throw Error("xml");
+  const T=(e,n)=>{const q=e.getElementsByTagName(n)[0];return q?q.textContent.trim():""};
+  return[...x.getElementsByTagName("Placemark")].map(p=>{const c=T(p,"coordinates").split(/[\s,]+/).map(Number),ok=p.getElementsByTagName("Point").length&&Number.isFinite(c[0])&&Number.isFinite(c[1])&&Math.abs(c[1])>1;
+    const vals=[...p.getElementsByTagName("Data")].map(d=>T(d,"value")),ds=T(p,"description");if(!vals.length&&ds)vals.push(...ds.split(/<br\s*\/?>|\n/i).map(s=>s.replace(/<[^>]*>/g,"").replace(/^[^::]{1,12}[::]\s*(?=〒|0\d)/,"")));const ad=T(p,"address");if(ad)vals.push(ad);
+    const name=T(p,"name");return name||vals.length?parsePlace(name||vals[0],vals,ok?[c[0],c[1]]:null):null}).filter(r=>r&&r.name);
+}
+/* 会社名と住所から番号を作るので、同じリストを2回入れても増えない */
+async function rowId(r){const b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode("agency|"+norm(r.name)+"|"+norm(r.ward+r.address)));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,"0")).join("").slice(0,32)}
+function openImport(){
+  const st=h("div",{class:"note",role:"status",style:"font-weight:700;font-size:14px"}),out=h("div",{});
+  const f=h("input",{type:"file",id:"im-file",class:"vh",onchange:()=>once(async()=>{
+    const file=f.files[0];f.value="";if(!file)return;out.replaceChildren();st.textContent="読んでいます…";let rows;
+    try{const b=await file.arrayBuffer(),z=new Uint8Array(b);rows=parseKml(z[0]===0x50&&z[1]===0x4b?await unzipKml(b):new TextDecoder().decode(b))}catch(e){st.textContent="このファイルは読めませんでした。マイマップの「KMLをダウンロード」で作ったファイルを選んでください";return}
+    const seen=new Map();for(const r of rows){const id=await rowId(r);if(!seen.has(id))seen.set(id,r)}
+    const list=[...seen],had=list.filter(([id])=>C.rows.has(id)).length,no=list.filter(([,r])=>!hasPos(r)).length;
+    st.textContent=`${list.length}社が見つかりました`;
+    out.replaceChildren(h("div",{class:"block"},h("div",{},`新しく入れる:${list.length-had}社`),had?h("div",{},`もう入っている:${had}社(そのまま残します)`):null,rows.length-list.length?h("div",{},`重なっていた:${rows.length-list.length}件(1つにまとめます)`):null,no?h("div",{},`場所がわからない:${no}社(取り込んだ後に、住所から探します)`):null,h("div",{class:"note"},"例:"+list.slice(0,3).map(([,r])=>`${r.name}(${r.ward||"区なし"}・${r.tel||"電話なし"})`).join("、"))),
+      h("button",{class:"btn primary wide",onclick:ev=>once(async()=>{const b=ev.currentTarget;b.disabled=true;let n=0;
+        for(let i=0;i<list.length;i+=200){st.textContent=`入れています… ${Math.min(i+200,list.length)} / ${list.length}社(画面を閉じないでください)`;let r=0;if(!await write(async()=>{r=await rpc("import_agencies",{p_rows:list.slice(i,i+200).map(([id,data])=>({id,data}))})})){b.disabled=false;b.textContent="続きから入れる";st.textContent="途中で止まりました。もう一度押すと続きから入ります";return}n+=+r||0}
+        await pull();st.textContent=`${n}社を入れました`;out.replaceChildren(h("button",{class:"btn primary wide",onclick:()=>{closeSheet();S.tab="map";fitAll();render()}},"地図で見る"),S.customers.some(needPos)?h("button",{class:"btn wide",onclick:openLocate},"場所がわからない会社を探す"):null)})},"この会社を取り込む"));
+  })});
+  sheet("会社リストを取り込む","マイマップのコピーを入れます。元の地図は変わりません",
+    h("ol",{class:"how"},h("li",{},"マイマップを開いて、題名の横の「︙」を押す"),h("li",{},"「KML / KMZ にエクスポート」や「KML をダウンロード」を選ぶ"),h("li",{},"「地図全体」のまま、ダウンロードする"),h("li",{},"下のボタンで、そのファイルを選ぶ")),
+    h("label",{class:"btn primary wide"},"ファイルを選ぶ",f),st,out);
+}
+const needPos=c=>!hasPos(c)&&addrOf(c)&&!c.noPos;
+function fitAll(){const l=S.customers.filter(hasPos).map(c=>toXY(c.lat,c.lng));if(!l.length)return;const m=k=>l.map(p=>p[k]).sort((a,b)=>a-b)[l.length>>1];M.cx=m("x");M.cy=m("y");M.z=13;M.filter="all"}
+/* 位置のない会社を、住所から1社ずつ探す。国の無料サービスに負担をかけないよう、間を空ける */
+function openLocate(){
+  const l=S.customers.filter(needPos),st=h("div",{class:"block",role:"status"},`${l.length}社の場所を、住所から探します。${Math.max(1,Math.round(l.length*.8/60))}分ほどかかります。途中でやめても、続きからできます。`);let run=false;
+  const b=h("button",{class:"btn primary wide",onclick:async()=>{if(run){run=false;return}run=true;b.textContent="やめる";let ok=0,ng=0;
+    for(const c of l){if(!run||!st.isConnected)break;const p=await findPlace(fullAddr(c)),good=p&&Number.isFinite(p.lat)&&/福岡県/.test(p.title);try{await docOf(c.id).update(good?{lat:p.lat,lng:p.lng}:{noPos:true});good?ok++:ng++}catch(e){st.textContent="保存できませんでした。電波を確認して、もう一度押してください";break}st.textContent=`${ok+ng} / ${l.length}社(見つかった ${ok}社、見つからない ${ng}社)`;await new Promise(r=>setTimeout(r,500))}
+    const left=S.customers.some(needPos);run=false;b.textContent=left?"続きを探す":"閉じる";if(!left)b.onclick=closeSheet}},"探し始める");
+  sheet("場所を探す",null,st,b);
+}
+async function exportCsv(){
+  if(!S.dl)return;const esc=v=>{v=String(v??"");if(/^[=+\-@\t\r]/.test(v))v="'"+v;return`"${v.replace(/"/g,'""')}"`};
+  const L=[["会社名","強い分野","相性","担当者","電話","FAX","区・市町村","町名・番地","定休日","得意","次に行く日","訪問回数","最後の訪問","前回","案件","免許","メモ"].map(esc).join(",")].concat(S.customers.map(c=>{const v=lastV(c);return[c.name,bizOf(c)?BMAP[c.biz].l:"",c.aff?SMAP[c.aff].l:"",c.person,c.tel,c.fax,c.ward,addrOf(c),(c.off||[]).map(i=>DOW[i]).join("・"),(c.kinds||[]).join("・"),c.nextDate,c.visits.length,v?fmtDT(v.at):"",v?v.result==="met"?"会えた":"留守":"",c.visits.filter(x=>x.deal).map(x=>`${ymd(new Date(x.at))} ${x.dealText||""}`).join(" / "),c.license,c.memo].map(esc).join(",")}));
+  try{await S.dl.save({filename:`業者リスト_${today()}.csv`,data:"\ufeff"+L.join("\r\n")})}catch(e){toast("書き出しできませんでした")}
+}
+function openStale(){sheet("そろそろ行く目安",null,h("div",{class:"affs"},[7,14,21,30].map(n=>h("button",{class:"aff","aria-pressed":String(staleDays()===n),onclick:()=>{LS.set("gy-stale",n);closeSheet();render();toast(`${n}日にしました`)}},n+"日"))),h("div",{class:"note"},"最後に行ってからこの日数がたつと、赤い点が付いて「今日行く」に並びます。× の会社と、次に行く日を決めた会社は除きます。この端末だけの設定です。"))}
+for(const b of document.querySelectorAll(".tab"))b.addEventListener("click",()=>{S.tab=b.dataset.tab;S.limit=80;render();scrollTo(0,0)});
+$("q").addEventListener("input",e=>{S.q=e.target.value;S.limit=80;renderList()});
+$("add").addEventListener("click",()=>openForm());
+function toggleMode(){const r=document.documentElement,d=r.dataset.mode!=="dark";if(d)r.dataset.mode="dark";else delete r.dataset.mode;document.querySelector("meta[name=color-scheme]").content=d?"dark":"only light";LS.set("vh-mode",d?"dark":"light")}
+$("menu").addEventListener("click",()=>{if(S.db)openMenu()});
+
+function openMenu(){
+  const b=(t,f,c="")=>h("button",{class:"btn wide "+c,onclick:f},t),adm=C.me&&C.me.role==="admin";
+  sheet("メニュー",$("me").textContent,
+    adm?b("会社リストを取り込む",openImport):null,
+    S.customers.some(needPos)?b("場所がわからない会社を探す",openLocate):null,
+    b("そろそろ行く目安(日数)を変える",openStale),
+    b(document.documentElement.dataset.mode==="dark"?"明るい画面にする":"暗い画面にする",()=>{toggleMode();openMenu()}),
+    b("CSVで書き出す",exportCsv),
+    adm?b("スタッフの追加・削除",openStaff):null,
+    h("a",{class:"btn wide",href:"../"},"外壁のVHマップを開く"),
+    b("パスワードを変える",openPass),
+    b("ログアウト",()=>signOut(),"danger"));
+}
+
+/* データの置き場所がまだ無いとき:準備の文をコピーして、Supabase で1回だけ実行してもらう */
+async function showPrep(){
+  const er=h("p",{class:"err",role:"status"}),ref=new URL(C.cfg.url).hostname.split(".")[0];let sql="";
+  const b=h("button",{class:"btn primary wide",disabled:true,onclick:async()=>{try{await navigator.clipboard.writeText(sql);er.textContent="コピーしました。次は 2 を押してください"}catch(e){er.textContent="コピーできませんでした。もう一度押してください"}}},"1. 準備の文をコピーする");
+  gate(h("p",{},"最初に1回だけ、会社リストの置き場所を作ります。管理者の方が、上から順に押してください。"),b,
+    h("a",{class:"btn wide",href:`https://supabase.com/dashboard/project/${ref}/sql/new`,target:"_blank",rel:"noopener"},"2. Supabase を開いて、貼り付けて Run"),
+    h("button",{class:"btn wide",onclick:()=>location.reload()},"3. 終わったので、もう一度開く"),er);
+  try{const r=await fetch("setup.txt",{cache:"no-store"});if(!r.ok)throw 0;sql=await r.text();b.disabled=false}catch(e){er.textContent="準備の文を読み込めませんでした。電波のある所で開き直してください"}
+}
+
+const PK=[{k:"card",l:"名刺"},{k:"doc",l:"資料"},{k:"house",l:"外観"},{k:"etc",l:"その他"}],PMAX=30;
+const pkName=k=>(PK.find(x=>x.k===k)||PK[3]).l;
+const thumbs=c=>h("div",{class:"thumbs"},(c.photos||[]).map((p,i)=>h("button",{type:"button","aria-label":`${pkName(p.kind)}の写真を大きく見る`,onclick:()=>openPhoto(c.id,i)},photoImg(p,{alt:""}),h("span",{},pkName(p.kind)))));
+async function savePhotos(id,fn){const c=custOf(id);if(!c)return false;const photos=fn((c.photos||[]).slice());if(!await write(()=>S.db.doc("customers/"+id).update({photos,updatedAt:new Date().toISOString()})))return false;const i=S.customers.findIndex(x=>x.id===id);if(i>=0)S.customers[i]={...S.customers[i],photos};render();return true}
+async function dropPhotos(c){if(S.assets)for(const p of c.photos||[])try{await S.assets.delete(p.id)}catch(e){}}
+function openPhotos(id,kind="card"){
+  const c=custOf(id);if(!c)return;S.inSession=false;
+  const n=(c.photos||[]).length,can=canW()&&!!S.assets,st=h("div",{class:"note",role:"status",style:"font-weight:700"});let busy=false;
+  const add=async files=>{
+    if(busy||!files.length)return;const list=[...files].slice(0,PMAX-n);let ok=0,bad=0;busy=true;box.classList.add("busy");
+    for(const f of list){
+      st.textContent=`保存しています… ${ok+bad+1} / ${list.length}枚(画面を閉じないでください)`;
+      try{const r=await shrink(f,1600,.82),up=await S.assets.upload(r.blob);if(await savePhotos(id,p=>[...p,{id:up.id,kind,at:new Date().toISOString(),by:S.me}]))ok++;else{bad++;S.assets.delete(up.id).catch(()=>{})}}catch(e){bad++}
+    }
+    busy=false;toast(bad?`${ok}枚を保存、${bad}枚は保存できませんでした`:`${ok}枚を保存しました`);if(st.isConnected)openPhotos(id,kind);
+  };
+  const pick=(t,cls,attrs)=>h("label",{class:"btn "+cls},t,h("input",{type:"file",accept:"image/*",class:"vh",...attrs,onchange:e=>add(e.target.files)}));
+  const box=h("div",{},
+    h("div",{class:"note",style:"margin:0 0 6px"},"どの写真を足しますか?"),
+    h("div",{class:"chips",style:"flex-wrap:wrap;margin-bottom:10px"},PK.map(x=>h("button",{class:"chip",style:"min-height:42px","aria-pressed":String(x.k===kind),onclick:()=>openPhotos(id,x.k)},x.l))),
+    h("div",{class:"actions"},pick("カメラで撮る","primary",{id:"ph-cam",capture:"environment"}),pick("アルバムから選ぶ","",{id:"ph-alb",multiple:true})));
+  sheet("写真",`${dispName(c)}・${n}枚`,
+    !can?h("div",{class:"note"},"写真を足すには、編集できるアカウントでサインインしてください。"):n>=PMAX?h("div",{class:"note"},`1社に付けられるのは${PMAX}枚までです。`):box,
+    st,n?thumbs(c):h("div",{class:"empty",style:"padding:18px"},"まだ写真がありません"),
+    h("button",{class:"btn",style:"width:100%;min-height:48px;margin-top:12px",onclick:()=>{closeSheet();toast(n?"写真は保存済みです":"写真はあとからでも足せます")}},"閉じる"));
+}
+function openPhoto(id,i){
+  const c=custOf(id),ps=c&&c.photos||[];if(!ps.length){if(c)openPhotos(id);return}
+  i=(i+ps.length)%ps.length;const p=ps[i];let sure=false;
+  const del=h("button",{class:"btn danger",style:"min-height:48px",onclick:async()=>{
+    if(!sure){sure=true;del.textContent="本当に削除する";return}
+    if(await savePhotos(id,l=>l.filter(x=>x.id!==p.id))){try{if(S.assets)await S.assets.delete(p.id)}catch(e){}toast("写真を削除しました");openPhotos(id)}}},"この写真を削除");
+  sheet(pkName(p.kind),`${i+1} / ${ps.length}枚・${fmtDT(p.at)}`,
+    photoImg(p,{class:"bigphoto",alt:pkName(p.kind)+"の写真"}),
+    ps.length>1?h("div",{class:"actions"},h("button",{class:"btn",style:"min-height:48px",onclick:()=>openPhoto(id,i-1)},"← 前"),h("button",{class:"btn",style:"min-height:48px",onclick:()=>openPhoto(id,i+1)},"次 →")):null,
+    canW()?h("div",{class:"chips",style:"flex-wrap:wrap;margin-bottom:12px"},PK.map(x=>h("button",{class:"chip",style:"min-height:42px","aria-pressed":String(x.k===p.kind),onclick:async()=>{if(await savePhotos(id,l=>l.map(y=>y.id===p.id?{...y,kind:x.k}:y)))openPhoto(id,i)}},x.l))):null,
+    h("div",{class:"actions"},h("button",{class:"btn",style:"min-height:48px",onclick:()=>openPhotos(id)},"一覧に戻る"),canW()?del:null));
+}
+
+async function shrink(file,max=3000,q=.9){
+  const url=URL.createObjectURL(file);
+  try{
+    const i=new Image();await new Promise((ok,ng)=>{i.onload=ok;i.onerror=ng;i.src=url});
+    const k=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),w=Math.round(i.naturalWidth*k),hh=Math.round(i.naturalHeight*k);
+    const c=document.createElement("canvas");c.width=w;c.height=hh;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,hh);g.drawImage(i,0,0,w,hh);
+    const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",q));if(!blob)throw 0;
+    return{blob,w,h:hh};
+  }finally{URL.revokeObjectURL(url)}
+}
+async function write(fn){
+  try{await fn();return true}catch(e){
+    const m=e&&e.message||"";
+    toast(m==="owner_only"?"削除できるのは、登録した本人か管理者だけです":m==="not_found"?"この家は、ほかの人が削除したようです":m==="not_member"||m==="admin_only"?"この操作の権限がありません":m==="too_large"?"この家の記録が多すぎて保存できません":m==="cannot_demote_self"?"自分を管理者から外すことはできません":e&&e.code==="signed_out"?"ログインし直してください":"保存できませんでした。電波を確認して、もう一度押してください");
+    return false}
+}
+
+
+if(LS.get("vh-mode")==="dark")toggleMode();
+const rnd=(a,b)=>{let n=Math.imul(a,374761393)+Math.imul(b,668265263)|0;n=Math.imul(n^n>>>13,1274126177);return((n^n>>>16)>>>0)/4294967296};
+function demoTile(z,x,y,layer){
+  const c=document.createElement("canvas");c.width=c.height=256;const g=c.getContext("2d"),ph=layer==="photo",f=2**(18-z),X=x*256*f,Y=y*256*f,N=256*f;
+  g.fillStyle=ph?"#62704f":"#f7f5ef";g.fillRect(0,0,256,256);g.scale(1/f,1/f);g.translate(-X,-Y);
+  const BW=420,BH=230,R=f>8?26:20,step=f>16?Math.round(f/8):1;
+  for(let i=Math.floor(X/BW)-1;i*BW<X+N;i++)for(let j=Math.floor(Y/BH)-1;j*BH<Y+N;j++){
+    const x0=i*BW,y0=j*BH,park=rnd(i,j)<.07;
+    if(park){g.fillStyle=ph?"#4d6b3c":"#cfe6bf";g.fillRect(x0+R,y0+R,BW-R,BH-R)}
+    if(i%step===0){g.fillStyle=ph?"#8b8d8c":i%6===0?"#ffdf9a":"#fff";g.fillRect(x0,Y,i%6===0?R*1.7:R,N)}
+    if(j%step===0){g.fillStyle=ph?"#8b8d8c":j%7===0?"#ffdf9a":"#fff";g.fillRect(X,y0,N,j%7===0?R*1.7:R)}
+    if(park||f>4)continue;
+    for(let a=0;a<6;a++)for(let b=0;b<2;b++){const q=rnd(i*13+a,j*17+b);if(q<.06)continue;const w=40+q*14,hh=58+rnd(a+i,b+j*3)*24,hx=x0+R+12+a*63,hy=y0+R+14+b*98;g.fillStyle=ph?["#7d5a4a","#5d6470","#8a8378","#4c4f56"][q*4|0]:"#f3d3a4";g.strokeStyle=ph?"#0004":"#d9803a";g.lineWidth=f>1?2:1.4;g.beginPath();g.rect(hx,hy,w,hh);if(q>.55)g.rect(hx+w-14,hy+hh-20,22,20);g.fill();g.stroke()}
+  }
+  return c.toDataURL();
+}
+
+const DB=new Map(),PH=new Map(),ME="demo-me",MATE="demo-mate",mem=[{uid:ME,email:"me@example.com",name:"見本",role:"admin"},{uid:MATE,email:"b@example.com",name:"山田(見本)",role:"staff"}];
+api=async(p,o={})=>{
+  const b=o.body||{};
+  if(p.endsWith("join_app"))return mem[0];if(p.includes("/members"))return mem;if(p.includes("/agencies?"))return[...DB.values()];
+  if(p.endsWith("delete_agency")){DB.delete(b.p_id);return null}
+  if(p.endsWith("save_agency")){
+    const r=DB.get(b.p_id)||{id:b.p_id,data:{visits:[],photos:[]},deleted:false},m=(l,add=[],del=[],k)=>[...l.filter(x=>!del.includes(k(x))&&!add.some(a=>k(a)===k(x))),...add].sort((x,y)=>x.at<y.at?-1:1);
+    r.data={...r.data,...b.p_set,visits:m(r.data.visits,b.p_add_visits,b.p_del_visits,vKey),photos:m(r.data.photos,b.p_add_photos,b.p_del_photos,x=>x.id)};r.updated_at=new Date().toISOString();DB.set(r.id,r);return structuredClone(r);
+  }
+  if(p.includes("/object/photos/")){const id=p.split("/").pop();if(o.method==="POST")PH.set(id,URL.createObjectURL(b));else PH.delete(id);return{}}
+  return null;
+};
+photoSrc=async id=>PH.get(pPath(id));townOf=async()=>({ward:"早良区",town:"見本町"});findPlace=async()=>null;checkVer=async()=>{};
+const no=t=>()=>toast("見本版では"+t);
+locate=no("現在地は出ません");goPlace=async()=>no("住所検索は使えません")();exportCsv=no("書き出せません");openStaff=no("スタッフの管理は使えません");openPass=no("使えません");signOut=no("ログアウトはありません");openImport=no("取り込めません。本物のアプリで使えます");
+document.addEventListener("click",e=>{const a=e.target.closest("a[href]");if(!a)return;e.preventDefault();toast(/^tel:/.test(a.getAttribute("href"))?"本物では、ここから電話がかけられます":"本物では、Googleマップなどが開きます")},true);
+{const p=toXY(33.5321,130.3405),k=W(18),BW=420,BH=230,i0=Math.round(p.x*k/BW),j0=Math.round(p.y*k/BH);M.cx=(i0*BW+215)/k;M.cy=(j0*BH+120)/k;M.z=17.3;M.layer="photo";
+ const at=(n,h=11)=>{const d=new Date(Date.now()-n*DAY);if(n>=1)d.setHours(h,20,0,0);return d.toISOString()},v=(n,result,note="",deal="",by=ME)=>({at:at(n),by,result,note,...(deal?{deal:true,dealText:deal}:{})});
+ const L=[["見本ハウジング","佐藤","a",0,0,0,[v(30,"met","物件の話を聞けた"),v(16,"met","次は資料をもらう")],"",[3],["土地","戸建て"]],["サンプル不動産(株)","田中","a",0,3,1,[v(20,"away"),v(4,"met","来週 新しい物件が出る","見本町の中古戸建て")],"d3",[3],["戸建て"]],["(有)れい住宅","鈴木","b",0,5,0,[v(9,"met","賃貸が中心")],"",[],["賃貸管理"]],["テスト地所","","",-1,1,1,[v(3,"away")],"",[0],[]],["かくう商事","高橋","c",1,2,0,[v(12,"met","仕入れは扱っていない")],"",[],[]],["モデルホーム(株)","","",0,1,1,[],"",[],[]],["ためし不動産","","",1,4,1,[],"",[],[]],["(株)おためし開発","渡辺","b",-1,4,0,[v(40,"met",""),v(22,"away","","",MATE)],"",[2,3],["土地"]],["架空エステート 本店","伊藤","a",1,0,1,[v(7,"met","担当が替わった")],"d0",[],["マンション"]],["架空エステート 売買部","","",1,0,1,[],"",[],["土地"]],["ひな形住宅","","",-1,-1,0,[v(.02,"away")],"",[],[]],["(同)みほん","中村","b",1,-1,1,[v(.05,"met","名刺交換")],"",[],["アパート"]]];
+ L.forEach(([name,person,aff,r,a,b,visits,nd,off,kinds],n)=>{const ll=toLL((i0*BW+32+a*63+24)/k,((j0+r)*BH+34+b*98+36)/k);const biz=["sale","sale","rent","","rent","","","med","med","sale","","rent"][n];DB.set("demo"+n,{id:"demo"+n,deleted:false,updated_at:at(0),data:{...blank(),biz,name,person,aff,ward:"早良区",address:`見本町${n+1}-${n+2}`,tel:`000-0000-00${10+n}`,visits,off,kinds,nextDate:nd?addDays(+nd.slice(1)):"",...ll}})});
+}
+C.cfg={url:"https://demo.invalid",key:""};C.ses={at:"",rt:"",exp:Infinity};render();start().then(()=>{DB.clear();S.customers=[];C.rows.clear();setBig(true);const q=new URLSearchParams(location.search);goTo(+q.get("a"),+q.get("o"),+q.get("z"))});
+</script></body></html>
