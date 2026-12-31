@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-NTRQtjFThaBJriVvGYOtFVq7ATB54Ih8RiCDhWibXlc='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp https://*.supabase.co; connect-src https://*.supabase.co https://mreversegeocoder.gsi.go.jp https://msearch.gsi.go.jp; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s2Dn+oPQ24vvwUBfrtmJkjOKRWNdiM2X6bTtg6VXIAM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp https://*.supabase.co; connect-src https://*.supabase.co https://mreversegeocoder.gsi.go.jp https://msearch.gsi.go.jp; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="only light"><meta name="robots" content="noindex"><meta name="referrer" content="strict-origin">
 <meta name="apple-mobile-web-app-title" content="VHマップ"><meta name="mobile-web-app-capable" content="yes">
@@ -1010,7 +1010,7 @@ function applyView(quick){
 }
 function clearTiles(){for(const t of M.tiles.values())t.el.remove();M.tiles.clear()}
 function drawTiles(){
-  const L=LAYERS[M.layer],s=size(),tz=Math.min(L.max,Math.max(5,Math.round(M.z))),n=2**tz,sc=W(M.z)/W(tz)*256,a=unpos(0,0),b=unpos(s.w,s.h),need=new Set();
+  const L=LAYERS[M.layer],s=size(),tz=Math.min(L.max,Math.max(5,Math.round(M.z+(M.layer==="photo"&&devicePixelRatio>1.5?1:0)))),n=2**tz,sc=W(M.z)/W(tz)*256,a=unpos(0,0),b=unpos(s.w,s.h),need=new Set();
   for(let x=Math.floor(a.x*n);x<=Math.floor(b.x*n);x++)for(let y=Math.floor(a.y*n);y<=Math.floor(b.y*n);y++){
     if(x<0||y<0||x>=n||y>=n)continue;const k=`${tz}/${x}/${y}`;need.add(k);
     if(!M.tiles.has(k)){const el=h("img",{alt:"",draggable:"false",decoding:"async"});const t={el,z:tz,x,y,ok:false};el.addEventListener("load",()=>{t.ok=true;el.classList.add("on");if(M.tiles.has(k))applySoon()});el.addEventListener("error",()=>{t.bad=Date.now()});el.src=`https://cyberjapandata.gsi.go.jp/xyz/${L.u}/${k}.${L.e}`;M.tl.append(el);M.tiles.set(k,t)}
