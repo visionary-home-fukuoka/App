@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-HOO1GeAOtG9TUKPWVXoX98fsWCKeXGSfZgUDoO1zUM0='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp https://*.supabase.co; connect-src 'self' https://cyberjapandata.gsi.go.jp https://*.supabase.co https://mreversegeocoder.gsi.go.jp https://msearch.gsi.go.jp; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-w/J8J58k2/gwaGMdFCS8nc5yijM3VJOb/lsbDDy5RP4='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp https://*.supabase.co; connect-src 'self' https://cyberjapandata.gsi.go.jp https://*.supabase.co https://mreversegeocoder.gsi.go.jp https://msearch.gsi.go.jp; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="only light"><meta name="robots" content="noindex"><meta name="referrer" content="strict-origin">
 <meta name="apple-mobile-web-app-title" content="業者マップ"><meta name="mobile-web-app-capable" content="yes">
@@ -206,7 +206,7 @@ label.f input,label.f select,label.f textarea{padding:10px;border:1px solid var(
 .mapbox.big{position:fixed;inset:0;height:auto;min-height:0;margin:0;border:0;border-radius:0;z-index:15}.big .today{display:block}
 .big .bigbtn,.big .msearch{top:calc(10px + env(safe-area-inset-top))}.big .zoom:not(.undo),.big .zoom.undo{bottom:calc(30px + env(safe-area-inset-bottom))}.big .moving,.big .wait{top:calc(104px + env(safe-area-inset-top))}
 .newver{position:fixed;left:50%;transform:translateX(-50%);top:calc(112px + env(safe-area-inset-top));z-index:25;border:0;border-radius:99px;background:#193278;color:#fff;font:inherit;font-size:15px;font-weight:700;padding:13px 20px;box-shadow:0 4px 16px rgba(0,0,0,.35);white-space:nowrap;cursor:pointer}
-.roads{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:.36;pointer-events:none}.rdb[aria-pressed="true"]{background:#F2FF2E;color:#222;border-color:#B9C400}
+.roads{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:.5;pointer-events:none}.rdb[aria-pressed="true"]{background:#F2FF2E;color:#222;border-color:#B9C400}
 .rhint{position:absolute;left:50%;transform:translateX(-50%);bottom:86px;z-index:4;background:rgba(20,26,24,.78);color:#fff;border-radius:99px;padding:7px 14px;font-size:13px;white-space:nowrap;pointer-events:none}@media(max-width:480px){.rhint{left:10px;transform:none;font-size:12px;padding:7px 11px}}
 :root{--accent:#193278;--accent-soft:#E1E6F5}:root[data-mode="dark"]{--accent:#7F98EE;--accent-soft:#212B4A}
 .card{width:100%;padding:0;font:inherit;color:inherit;text-align:left;cursor:pointer}.card .body{display:block;padding:11px 12px 11px 2px}.card .addr{display:block}.card .meta .due{color:#D11}.card em{font-style:normal;font-size:12px;font-weight:400;color:var(--muted)}
@@ -236,7 +236,7 @@ label.f input,label.f select,label.f textarea{padding:10px;border:1px solid var(
 <main class="wrap"><div id="mapView"></div><div id="listView" hidden><div class="filters" id="filters"><div class="row"><input class="search" id="q" type="search" placeholder="会社名・担当者・住所・電話で検索"></div><div class="chips" id="wards"></div><div class="chips" id="kinds"></div><div class="chips" id="bizs"></div></div><div class="list" id="list"></div></div><div id="statsView" hidden></div></main>
 <button class="btn primary fab" id="add" hidden>＋ 会社を追加</button><div id="sheetRoot"></div><div id="gate"></div>
 <script>"use strict";
-const VERSION="658916dc5097";
+const VERSION="c972194820af";
 /* データの置き場所(Supabase)とのやりとり。画面側からは S.db / S.user / S.assets / S.dl として使う */
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
 const C={cfg:null,ses:null,rows:new Map(),since:"",members:[],me:null,sub:null,busy:null,timer:0};
@@ -496,9 +496,9 @@ function drawTiles(){
 /* ---------- 道路:航空写真の上に、道幅に合わせた太さの線を重ねる(国土地理院の道路中心線) ---------- */
 const RD={on:LS.get("vh-road")!=="0",t:new Map(),z:16};
 const rdWidth=p=>{const s=Object.values(p||{}).find(v=>typeof v==="string"&&/\dm?(未満|以上|-)/.test(v))||"";return/^3m未満/.test(s)?2.6:/^3m/.test(s)?4.4:/^5\.5m/.test(s)?8:/^13m/.test(s)?15:/^19\.5m/.test(s)?21:4.4};
-/* 2=高速・都市高速(緑) 1=国道・県道・幅13m以上の大通り(黄) 0=ほかの道(青) */
-const RCOL=["#38B6FF","#F6FF2E","#1DF06A"];
-const rdKind=(p,w)=>{const e=Object.entries(p||{}),v=e.map(x=>x[1]);if(v.includes("高速自動車国道等")||v.includes("有料")||e.some(([k,x])=>/motorway/i.test(k)&&(String(x)==="1"||x==="高速道路")))return 2;return w>=13||v.includes("国道")||v.includes("主要道路")||v.includes("都道府県道")&&w>=8?1:0};
+/* 2=高速・都市高速(緑) 1=国道・県道・幅5.5m以上の道(黄) 0=ほかの道(青) */
+const RCOL=["#1488FF","#FFF01F","#0BE85C"];
+const rdKind=(p,w)=>{const e=Object.entries(p||{}),v=e.map(x=>x[1]);if(v.includes("高速自動車国道等")||v.includes("有料")||e.some(([k,x])=>/motorway/i.test(k)&&(String(x)==="1"||x==="高速道路")))return 2;return w>=8||v.includes("国道")||v.includes("主要道路")||v.includes("都道府県道")?1:0};
 async function loadRoad(k,o){
   try{
     const r=await fetch(`https://cyberjapandata.gsi.go.jp/xyz/experimental_rdcl/${k}.geojson`);
@@ -515,7 +515,7 @@ function drawRoads(){
   if(RD.t.size>300)for(const q of RD.t.keys()){if(RD.t.size<=200)break;if(!need.includes(q))RD.t.delete(q)}
   const g=cv.getContext("2d"),px=k/(40075016.7*Math.cos(toLL(M.cx,M.cy).lat*rad));g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,s.w,s.h);g.lineCap=g.lineJoin="round";
   const by=new Map();for(const q of need){const o=RD.t.get(q);if(o&&o.l)for(const l of o.l){const q=l.c*100+l.w;let p=by.get(q);if(!p)by.set(q,p=[]);p.push(l.a)}}
-  for(const[q,ls]of[...by].sort((x,y)=>x[0]-y[0])){const c0=Math.floor(q/100);g.strokeStyle=RCOL[c0];g.lineWidth=Math.max(c0?3:2,(q-c0*100)*px);g.beginPath();for(const c of ls){g.moveTo(c[0]*k+ox,c[1]*k+oy);for(let i=2;i<c.length;i+=2)g.lineTo(c[i]*k+ox,c[i+1]*k+oy)}g.stroke()}
+  for(const[q,ls]of[...by].sort((x,y)=>x[0]-y[0])){const c0=Math.floor(q/100);g.strokeStyle=RCOL[c0];g.lineWidth=c0?Math.max(4,(q-c0*100)*px*1.15):Math.max(2.5,(q-c0*100)*px);g.beginPath();for(const c of ls){g.moveTo(c[0]*k+ox,c[1]*k+oy);for(let i=2;i<c.length;i+=2)g.lineTo(c[i]*k+ox,c[i+1]*k+oy)}g.stroke()}
 }
 
 /* ---------- 現在地 ---------- */
