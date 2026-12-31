@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-s2Dn+oPQ24vvwUBfrtmJkjOKRWNdiM2X6bTtg6VXIAM='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp https://*.supabase.co; connect-src https://*.supabase.co https://mreversegeocoder.gsi.go.jp https://msearch.gsi.go.jp; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-P8UHu+aSAUo27ywr5Qdas8DNpjg0iq5UTbwcSJ9xD9Q='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp https://*.supabase.co; connect-src https://*.supabase.co https://mreversegeocoder.gsi.go.jp https://msearch.gsi.go.jp; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="only light"><meta name="robots" content="noindex"><meta name="referrer" content="strict-origin">
 <meta name="apple-mobile-web-app-title" content="VHマップ"><meta name="mobile-web-app-capable" content="yes">
@@ -201,6 +201,10 @@ label.f input,label.f select,label.f textarea{padding:10px;border:1px solid var(
 .tiles{z-index:0}.gps,.pinlayer{z-index:1}.msearch,.zoom,.credit,.wait{z-index:4}.moving{z-index:5}
 .btn{white-space:nowrap}#m-count{padding-top:10px}.pin.new svg{stroke-width:2.5}
 .zoom:not(.undo) button{padding:0;white-space:nowrap}
+.bigbtn{position:absolute;right:10px;top:10px;z-index:4;width:64px;height:44px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit;font-size:13px;font-weight:700;padding:0;cursor:pointer}
+.today{display:none;position:absolute;left:10px;top:calc(62px + env(safe-area-inset-top));z-index:4;background:var(--accent);color:#fff;border-radius:99px;padding:5px 14px;font-size:14px;pointer-events:none}.today b{font-size:18px}
+.mapbox.big{position:fixed;inset:0;height:auto;min-height:0;margin:0;border:0;border-radius:0;z-index:15}.big .today{display:block}
+.big .bigbtn,.big .msearch{top:calc(10px + env(safe-area-inset-top))}.big .zoom:not(.undo),.big .zoom.undo{bottom:calc(30px + env(safe-area-inset-bottom))}.big .moving,.big .wait{top:calc(104px + env(safe-area-inset-top))}
 </style></head><body>
 <header>
   <div class="wrap">
@@ -956,6 +960,7 @@ function counts(){
   const day=new Date().toDateString(),sum=l=>l.reduce((n,c)=>n+(c.visits||[]).length,0),td=f=>S.customers.reduce((n,c)=>n+(c.visits||[]).filter(v=>f(v)&&new Date(v.at).toDateString()===day).length,0);
   const here=pinsHere(),team=C.members.length>1,box=(cls,l,n)=>h("div",{class:cls},h("span",{},l),h("b",{},n),h("span",{},"件"));
   $("m-count").replaceChildren(h("div",{class:"vcount"},box("main",team?"自分の今日の訪問":"今日の訪問",td(v=>v.by===S.me)),team?box("","全員の今日",td(()=>true)):box("","この画面の累計",sum(here)),box("","全体の累計",sum(S.customers))));
+  M.today.replaceChildren(team?"自分の今日 ":"今日 ",h("b",{},td(v=>v.by===S.me)),"件");
   const old=document.querySelector("#m-legend .legend"),sl=old?old.scrollLeft:0;
   const leg=h("div",{class:"chips legend"},h("button",{class:"chip","aria-pressed":String(M.filter==="all"),onclick:()=>{M.filter="all";applyView()}},`画面内 ${here.length}軒`),
     STATUS.map(s=>h("button",{class:"chip","aria-pressed":String(M.filter===s.k),onclick:()=>{M.filter=M.filter===s.k?"all":s.k;applyView()}},mark(s.k),`${s.l} ${here.filter(c=>c.status===s.k).length}`)));
@@ -970,11 +975,12 @@ function buildBox(){
   M.wait=h("div",{class:"wait",role:"status"},"読み込んでいます…");
   const q=h("input",{id:"m-q",type:"search",enterkeyhint:"search",placeholder:"住所・町名で移動","aria-label":"住所・町名で移動"});
   M.lb=h("button",{onclick:()=>{M.layer=M.layer==="std"?"photo":"std";clearTiles();applyView()}});
-  M.box=h("div",{class:"mapbox"},M.tl,M.dot,M.pins,M.banner,M.wait,
+  M.big=h("button",{class:"bigbtn",onclick:()=>setBig(!M.box.classList.contains("big"))},"広げる");M.today=h("div",{class:"today"});
+  M.box=h("div",{class:"mapbox"},M.tl,M.dot,M.pins,M.banner,M.wait,M.big,M.today,
     h("form",{class:"msearch",onsubmit:e=>{e.preventDefault();q.blur();goPlace(q.value.trim())}},q),
     M.undo,h("div",{class:"zoom"},M.lb,h("button",{onclick:locate,"aria-label":"現在地へ"},"現在地"),h("button",{"aria-label":"拡大",onclick:()=>zoomMid(1)},"＋"),h("button",{"aria-label":"縮小",onclick:()=>zoomMid(-1)},"−")),
     h("a",{class:"credit",href:"https://maps.gsi.go.jp/development/ichiran.html",target:"_blank",rel:"noopener"},"地理院タイル"));
-  const b=M.box,ui=e=>e.target.closest(".zoom,.moving,.msearch,.credit");
+  const b=M.box,ui=e=>e.target.closest(".zoom,.moving,.msearch,.credit,.bigbtn");
   M.at=e=>{const r=b.getBoundingClientRect();return{x:e.clientX-r.left-b.clientLeft,y:e.clientY-r.top-b.clientTop}};
   b.addEventListener("pointerdown",e=>{if(ui(e))return;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(!M.ptr.size)M.moved=false;M.ptr.set(e.pointerId,{...M.at(e),sx:e.clientX,sy:e.clientY});if(M.ptr.size>1)M.moved=true});
   b.addEventListener("wheel",e=>{e.preventDefault();const p=M.at(e);zoomAt(p.x,p.y,-e.deltaY*.003)},{passive:false});
@@ -988,7 +994,10 @@ function buildBox(){
     if(M.z<16.5){zoomAt(p.x,p.y,17.5-M.z);toast("拡大しました。家をもう一度タップしてください");return}
     openNewPin(ll);
   });
+  if(LS.get("vh-big")==="1")setBig(true);
 }
+/* 地図を画面いっぱいに広げる。真ん中の場所と大きさはそのまま */
+function setBig(on){M.box.classList.toggle("big",on);M.big.textContent=on?"戻す":"広げる";LS.set("vh-big",on?"1":null);applySoon()}
 addEventListener("pointermove",e=>{
   const p=M.ptr.get(e.pointerId);if(!p||!M.box)return;const n=M.at(e);
   if(M.ptr.size===1){if(!M.moved&&Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<8)return;M.moved=true;const k=W(M.z);M.cx-=(n.x-p.x)/k;M.cy-=(n.y-p.y)/k;applySoon()}
