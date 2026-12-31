@@ -1,0 +1,1056 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-LB2/xJQ1ZaHTDMJ7GCXvwt35QXndFdlWBw0gX1poK5k='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp https://*.supabase.co; connect-src https://*.supabase.co https://mreversegeocoder.gsi.go.jp https://msearch.gsi.go.jp; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="only light"><meta name="robots" content="noindex"><meta name="referrer" content="strict-origin">
+<meta name="apple-mobile-web-app-title" content="訪問営業"><meta name="mobile-web-app-capable" content="yes">
+<title>VISIONARY HOME 訪問営業管理</title>
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=BIZ+UDPGothic:wght@400;700&family=Zen+Kaku+Gothic+New:wght@700;900&display=swap">
+<style>[hidden]{display:none!important}body{margin:0}
+/* Layout: one-column field tool — sticky header with tabs, filter chips, card list, bottom sheet for detail/edit, floating route bar */
+:root{
+  --bg:#F2F5F4; --surface:#FFFFFF; --sunk:#E7ECEA; --ink:#17201D; --muted:#5D6B66; --line:#D5DDDA;
+  --accent:#1F6B52; --accent-ink:#FFFFFF; --accent-soft:#DDEDE6;
+  --s-new:#7A8580; --s-vacant:#D0021B; --s-target:#F5C400; --s-away:#1F66B5; --s-lead:#E8590C; --s-quote:#193278; --s-won:#1F7A4D; --s-ng:#C0392B;
+  --font-body:"BIZ UDPGothic","Hiragino Kaku Gothic ProN","Yu Gothic",sans-serif;
+  --font-display:"Zen Kaku Gothic New","Hiragino Kaku Gothic ProN",sans-serif;
+  --r:12px;
+}
+:root[data-mode="dark"]{
+  --bg:#101614; --surface:#18201D; --sunk:#222C28; --ink:#E6EEEB; --muted:#9AA9A3; --line:#2E3A36;
+  --accent:#4FB58C; --accent-ink:#0C1411; --accent-soft:#1D3229;
+  --s-new:#94A09B; --s-target:#F5C400; --s-away:#3F87D9; --s-lead:#F2701F; --s-quote:#5A73D6; --s-won:#4FB58C; --s-ng:#EB6E5F;
+  color-scheme:dark!important}
+:root:not([data-mode="dark"]){color-scheme:only light!important}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--font-body);font-size:15px;line-height:1.55;padding-bottom:120px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.wrap{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));max-width:760px;margin:0 auto}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:12px 8px}
+.brand{font-family:var(--font-display);font-weight:900;letter-spacing:.06em;font-size:13px;color:var(--accent)}
+h1{font-family:var(--font-display);font-size:20px;margin:0;line-height:1.2;text-wrap:balance}
+.me{font-size:12px;color:var(--muted);text-align:right}
+.tabs{display:flex;gap:4px}
+.tab{flex:1;border:0;background:none;font:inherit;font-weight:700;color:var(--muted);padding:10px 4px;border-bottom:3px solid transparent;cursor:pointer}
+.tab[aria-selected="true"]{color:var(--ink);border-color:var(--accent)}
+.tab .n{font-size:12px;font-variant-numeric:tabular-nums;margin-left:4px}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.filters{display:flex;flex-direction:column;gap:8px;padding-block:12px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.search{flex:1;min-width:0;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chip{flex:none;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;white-space:nowrap}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.summary{display:grid;grid-template-columns:repeat(4,1fr);gap:1px;background:var(--line);border:1px solid var(--line);border-radius:var(--r);overflow:hidden;margin-bottom:12px}
+.summary button{background:var(--surface);border:0;padding:8px 2px;text-align:center;cursor:pointer}
+.summary b{display:block;font-size:18px;font-variant-numeric:tabular-nums}
+.summary span{font-size:11px;color:var(--muted)}
+.summary button[aria-pressed="true"]{background:var(--accent-soft)}
+.list{display:flex;flex-direction:column;gap:8px}
+.group{font-size:12px;font-weight:700;color:var(--muted);letter-spacing:.08em;padding:10px 2px 2px}
+.card{display:flex;gap:10px;align-items:stretch;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);overflow:hidden}
+.card .stripe{width:5px;flex:none}
+.card .body{flex:1;min-width:0;padding:10px 0;cursor:pointer;background:none;border:0;text-align:left}
+.card .name{font-weight:700;font-size:16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.card .addr{color:var(--muted);font-size:13px;overflow-wrap:anywhere}
+.card .meta{font-size:12px;color:var(--muted);display:flex;gap:10px;flex-wrap:wrap;margin-top:2px}
+.card .meta .due{color:var(--s-away);font-weight:700}
+.pick{flex:none;display:flex;align-items:center;padding:0 12px;cursor:pointer}
+.pick input{width:22px;height:22px;accent-color:var(--accent)}
+.pill{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:999px;color:#fff;line-height:1.5}
+.empty{background:var(--surface);border:1px dashed var(--line);border-radius:var(--r);padding:28px 20px;text-align:center;color:var(--muted)}
+.empty h2{font-family:var(--font-display);color:var(--ink);font-size:18px;margin:0 0 6px}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 14px;font-weight:700;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;color:var(--ink)}
+.btn.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.small{padding:6px 10px;font-size:13px}
+.btn.danger{color:var(--s-ng)}
+.fab{position:fixed;right:calc(16px + env(safe-area-inset-right,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:6;border-radius:999px;padding:14px 20px;box-shadow:0 6px 20px rgba(0,0,0,.18)}
+.routebar{position:fixed;left:0;right:0;bottom:0;z-index:7;background:var(--ink);color:var(--bg);padding-bottom:calc(10px + env(safe-area-inset-bottom,0px));padding-top:10px}
+.routebar .wrap{display:flex;gap:10px;align-items:center;justify-content:space-between}
+.routebar .btn{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.routebar .clear{background:none;border:0;color:var(--bg);text-decoration:underline;cursor:pointer;font-size:13px}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:760px;max-height:92%;overflow-y:auto;border-radius:16px 16px 0 0;padding-block:16px calc(24px + env(safe-area-inset-bottom,0px));padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.sheet h2{font-family:var(--font-display);font-size:20px;margin:0}
+.sheet .head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+.x{border:0;background:var(--sunk);border-radius:999px;width:36px;height:36px;font-size:18px;cursor:pointer;flex:none}
+.block{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px;margin-bottom:12px}
+.block h3{font-size:12px;letter-spacing:.08em;color:var(--muted);margin:0 0 8px}
+dl{display:grid;grid-template-columns:7em 1fr;gap:6px 10px;margin:0}
+dt{color:var(--muted);font-size:13px} dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.results{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.results button{border:2px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 4px;font-weight:700;cursor:pointer;font-size:13px}
+.results button[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:13px;color:var(--muted);margin-bottom:10px}
+label.f input,label.f select,label.f textarea{padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);width:100%}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.log{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.log li{border-left:3px solid var(--line);padding-left:10px;font-size:13px}
+.log .when{color:var(--muted);font-variant-numeric:tabular-nums}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(90px + env(safe-area-inset-bottom,0px));background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:999px;z-index:30;font-size:14px;max-width:90%}
+.note{font-size:12px;color:var(--muted);margin-top:8px}
+.tools{display:flex;gap:8px;justify-content:flex-end;padding-block:16px}
+.tabs .tab{font-size:14px}
+.stages{display:grid;grid-template-columns:1fr;gap:6px}
+.stage{display:flex;align-items:center;gap:10px;border:2px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 14px;font-weight:700;font-size:16px;cursor:pointer;text-align:left}
+.stage .no{width:26px;height:26px;border-radius:999px;background:var(--sunk);display:grid;place-items:center;font-size:12px;flex:none;font-variant-numeric:tabular-nums}
+.stage[aria-pressed="true"]{border-color:var(--accent);background:var(--accent-soft)}
+.stage[aria-pressed="true"] .no{background:var(--accent);color:var(--accent-ink)}
+.live{display:flex;justify-content:space-between;align-items:center;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;margin-bottom:12px;font-weight:700}
+.live .dot{width:10px;height:10px;border-radius:999px;background:var(--s-ng);display:inline-block;margin-right:8px}
+.funnel{display:flex;flex-direction:column;gap:6px}
+.fr{display:grid;grid-template-columns:6.5em 1fr 3.2em 3.6em;gap:8px;align-items:center;font-size:14px}
+.fr .bar{height:22px;background:var(--sunk);border-radius:6px;overflow:hidden}
+.fr .bar i{display:block;height:100%;background:var(--accent);border-radius:6px}
+.fr .v{font-weight:700;text-align:right;font-variant-numeric:tabular-nums;font-size:16px}
+.fr .p{text-align:right;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px}
+.kpi b{display:block;font-size:22px;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--muted)}
+.ptable{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+.ptable th,.ptable td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.ptable th:first-child,.ptable td:first-child{text-align:left}
+.scroll{overflow-x:auto}
+@media (max-width:420px){.summary span{font-size:10px}.grid2{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:no-preference){.sheet{animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.6}}}
+.mbar{display:flex;gap:8px;align-items:center;padding-block:10px 8px}
+.mbar .chips{flex:1}.mbar .btn{flex:none;min-height:40px}
+.legend{padding-bottom:8px}
+.legend .chip{display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.legend i{width:11px;height:11px;border-radius:50%;flex:none}
+.mapbox{position:relative;height:calc(100dvh - 370px);min-height:320px;overflow:hidden;border:1px solid var(--line);border-radius:var(--r);background:var(--sunk);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:crosshair}
+.stage-m{position:absolute;left:0;top:0;transform-origin:0 0}
+.stage-m img{display:block;width:100%;height:100%;max-width:none;pointer-events:none}
+.pin{position:absolute;width:34px;height:42px;margin:-42px 0 0 -17px;padding:0;border:0;background:none;left:0;top:0;pointer-events:auto;cursor:pointer}
+.pin svg{display:block;width:34px;height:42px;pointer-events:none}
+.pin b{position:absolute;left:0;right:0;top:7px;text-align:center;font-size:13px;line-height:20px;color:#fff;pointer-events:none}
+.pin.due::after{content:"";position:absolute;right:0;top:0;width:11px;height:11px;border-radius:50%;background:#e11;border:2px solid #fff}
+.zoom{position:absolute;right:10px;bottom:10px;display:flex;flex-direction:column;gap:6px}
+.zoom button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--surface);font-size:20px;font-weight:700;cursor:pointer}
+.zoom button:last-child{font-size:12px}
+.moving{position:absolute;left:10px;right:10px;top:10px;background:var(--ink);color:var(--bg);border-radius:10px;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;font-weight:700}
+.moving button{background:none;border:0;color:inherit;text-decoration:underline;min-height:36px;cursor:pointer}
+.quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.quick button{min-height:64px;border:0;border-radius:12px;color:#fff;font-weight:700;font-size:18px;cursor:pointer}
+.quick button small{display:block;font-size:12px;font-weight:400}
+.how{margin:0 0 12px;padding-left:1.4em}.how li{margin-bottom:6px}
+.vcount{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding-bottom:8px}
+.vcount div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:6px 10px;line-height:1.25}
+.vcount div>span:first-child{display:block;font-size:12px;color:var(--muted);white-space:nowrap}
+.vcount b{font-size:22px;font-variant-numeric:tabular-nums;margin-right:2px}
+.vcount span:last-child{font-size:12px}
+.vcount .main{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}.vcount .main span:first-child{color:inherit}
+.zoom.undo{right:auto;left:10px}.zoom.undo button{width:auto;padding:0 12px;font-size:13px}
+.pinlayer{position:absolute;inset:0;pointer-events:none}
+.pin.flash{z-index:2}.pin.flash::before{content:"";position:absolute;left:-10px;top:-9px;width:54px;height:54px;border-radius:50%;border:4px solid #ff2d55}
+.legend .chip svg{width:17px;height:21px;flex:none;stroke:none}
+.pin.appo b{left:auto;right:-7px;top:-5px;min-width:21px;height:21px;padding:0 5px;border-radius:11px;background:#193278;border:2px solid #fff;font-size:12px;line-height:17px}.pin.appo.due::after{right:auto;left:-3px}
+.sheet .live{position:sticky;top:0;z-index:3;padding:8px 8px 8px 14px}
+.endbtn{border:0;border-radius:9px;background:var(--accent);color:var(--accent-ink);font-weight:700;min-height:44px;padding:0 16px;cursor:pointer}
+.savebar{position:sticky;bottom:0;z-index:3;background:var(--bg);border-top:1px solid var(--line);margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px))}
+.sheet:has(.savebar){padding-bottom:0}
+/* 大きさ:見込み・アポ・成約 > 対象宅・留守 > 未訪問・断られた */
+.pin{--w:14px;width:var(--w);height:calc(var(--w)*42/34);margin:calc(var(--w)*-42/34) 0 0 calc(var(--w)/-2)}
+.pin svg{width:100%;height:100%;overflow:visible}
+.pin b{font-size:10px;line-height:12px;top:calc(var(--w)*.2)}
+.pin.new b,.pin.ng b{display:none}
+.pin.target,.pin.away{--w:21px;z-index:1}.pin.target b{color:#222}
+.pin.lead{--w:27px;z-index:2;height:calc(var(--w)*35/34);margin:calc(var(--w)*-18/34) 0 0 calc(var(--w)/-2)}.pin.lead b{top:9px}
+.pin.won{--w:25px;z-index:2}.pin.won b{top:11px}
+.pin.appo{--w:26px;z-index:2}.pin.appo b{top:-6px;right:-6px;min-width:14px;height:14px;padding:0 3px;border-width:1px;font-size:9px;line-height:12px}
+.pin.tg svg{stroke:#F5C400;stroke-width:5}.pin.ng.tg svg{stroke-width:7}
+.pin.due::after{width:8px;height:8px;right:-3px;top:-3px;border-width:1px}
+.pin.flash{z-index:3}.pin.flash::before{left:50%;top:50%;width:calc(var(--w) + 20px);height:calc(var(--w) + 20px);transform:translate(-50%,-50%);border-width:3px}
+/* 明るい・暗い画面の切り替え */
+.hr{display:flex;align-items:center;gap:10px}.modebtn{flex:none;min-height:40px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:13px;font-weight:700;cursor:pointer;white-space:nowrap}
+:root[data-mode="dark"] .stage-m::after{content:"";position:absolute;inset:0;background:rgba(0,0,0,.42)}
+.brand,h1,.me{white-space:nowrap}.me{overflow:hidden;text-overflow:ellipsis}@media(max-width:480px){.me{display:none}}
+:root[data-mode="dark"]{--s-ng:#E0402F;--s-won:#1F9A5F}
+:root[data-mode="dark"] .live{background:#2E3A36;color:var(--ink)}
+.pin.flash::before,.pin.due::after{pointer-events:none}
+.pin.flash::before{width:calc(var(--w) + 14px);height:calc(var(--w) + 14px)}
+.pin{pointer-events:none}
+.tabs .tab{white-space:nowrap;font-size:13px;padding:10px 0;flex:1 1 auto}.tab .n{margin-left:3px}
+.pin.vacant{--w:19px;z-index:1;height:var(--w);margin:calc(var(--w)/-2) 0 0 calc(var(--w)/-2)}.pin.vacant b{display:none}
+.legend .chip svg text{stroke:none}
+/* 写真 */
+.vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}label.btn{position:relative;min-height:56px}label.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}.busy{opacity:.45;pointer-events:none}
+.thumbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}.thumbs:not(:empty){margin:8px 0}
+.thumbs button{position:relative;border:0;padding:0;border-radius:10px;overflow:hidden;aspect-ratio:1;background:var(--sunk);cursor:pointer}.thumbs img{width:100%;height:100%;object-fit:cover;display:block}
+.thumbs span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.6);color:#fff;font-size:12px;padding:3px 4px}
+.bigphoto{display:block;width:100%;max-height:52dvh;object-fit:contain;background:#111;border-radius:12px;margin-bottom:12px}
+.ask{margin-top:10px;padding:12px;border:2px solid var(--s-lead);border-radius:12px}.flow td,.flow th{font-size:15px;padding:9px 4px}.flow td b{font-size:18px}.flow td span{color:var(--muted);font-size:13px}
+.wide{width:100%;min-height:52px;margin-bottom:8px}.link{border:0;background:none;text-decoration:underline;color:var(--muted);padding:12px;width:100%;cursor:pointer}.err{color:var(--s-ng);font-weight:700;margin:0 0 10px;min-height:1.5em}
+#gate{position:fixed;inset:0;z-index:40;background:var(--bg);overflow:auto;display:grid;place-items:center;padding:24px}.gatebox{width:100%;max-width:420px}.gatebox h1{margin:0 0 16px;font-size:26px}.gatebox input{font-size:16px}
+.mapbox{height:calc(100dvh - 268px);min-height:360px;cursor:default;margin-top:2px}
+.tiles{position:absolute;inset:0}.tiles img{position:absolute;left:0;top:0;transform-origin:0 0;max-width:none;opacity:0;pointer-events:none}.tiles img.on{opacity:1}
+:root[data-mode="dark"] .tiles::after{content:"";position:absolute;inset:0;z-index:3;background:rgba(0,0,0,.42)}
+.msearch{position:absolute;left:10px;right:86px;top:10px}.msearch input{width:100%;max-width:340px;height:44px;border:1px solid var(--line);border-radius:10px;padding:0 12px;background:var(--surface);font-size:16px}
+.moving{top:62px;z-index:3}.wait{position:absolute;left:50%;top:62px;transform:translateX(-50%);background:var(--ink);color:var(--bg);border-radius:99px;padding:6px 14px;font-size:14px}
+.zoom:not(.undo){bottom:26px}.zoom:not(.undo) button{width:64px;font-size:22px}.zoom:not(.undo) button:nth-child(-n+2),.zoom.undo button{font-size:13px}.zoom.undo{bottom:26px}
+.credit{position:absolute;right:0;bottom:0;background:rgba(255,255,255,.85);color:#222;font-size:11px;padding:2px 8px;border-radius:8px 0 0 0}
+.gps{position:absolute;left:0;top:0;pointer-events:none}.gps i,.gps b{position:absolute;left:0;top:0;transform:translate(-50%,-50%);border-radius:50%}.gps i{background:rgba(26,115,232,.16)}.gps b{width:18px;height:18px;background:#1a73e8;border:3px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.5)}
+.far .pin{--w:10px;height:10px;margin:-5px 0 0 -5px;border-radius:50%;background:var(--c);border:1.5px solid #fff}.far .pin.due::after{display:none}
+.person{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}.person>div{min-width:0;overflow-wrap:anywhere}.person:last-child{border:0}
+.actions:has(>:nth-child(3):last-child)>:first-child{grid-column:1/-1}
+.tiles{z-index:0}.gps,.pinlayer{z-index:1}.msearch,.zoom,.credit,.wait{z-index:4}.moving{z-index:5}
+.btn{white-space:nowrap}#m-count{padding-top:10px}.pin.new svg{stroke-width:2.5}
+.zoom:not(.undo) button{padding:0;white-space:nowrap}
+</style></head><body>
+<header>
+  <div class="wrap">
+    <div class="top">
+      <div><div class="brand">VISIONARY HOME</div><h1>訪問営業管理</h1></div>
+      <div class="hr"><div class="me" id="me">接続中…</div><button class="modebtn" id="menu" type="button">メニュー</button></div>
+    </div>
+    <div class="tabs" role="tablist">
+      <button class="tab" role="tab" id="tab-map" aria-selected="true" data-tab="map">地図</button>
+      <button class="tab" role="tab" id="tab-today" aria-selected="false" data-tab="today">今日回る<span class="n" id="n-today"></span></button>
+      <button class="tab" role="tab" id="tab-all" aria-selected="false" data-tab="all">顧客一覧<span class="n" id="n-all"></span></button>
+      <button class="tab" role="tab" id="tab-stats" aria-selected="false" data-tab="stats">集計</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div id="mapView"></div>
+  <div id="listView" hidden>
+  <div class="filters">
+    <div class="row"><input class="search" id="q" type="search" placeholder="名前・住所・電話で検索"></div>
+    <div class="chips" id="wards"></div>
+    <div class="chips" id="owners"></div>
+  </div>
+  <div class="summary" id="summary"></div>
+  <div class="list" id="list"></div>
+  <div class="tools"><button class="btn small" id="csv" hidden>CSVで書き出し</button></div>
+  </div>
+  <div id="statsView" hidden></div>
+</main>
+
+<button class="btn primary fab" id="add">＋ 訪問先を追加</button>
+<div class="routebar" id="routebar" hidden><div class="wrap">
+  <div><b id="routeN">0</b>件選択 <button class="clear" id="routeClear">解除</button></div>
+  <a class="btn" id="routeGo" target="_blank" rel="noopener">Googleマップでルート</a>
+</div></div>
+<div id="sheetRoot"></div>
+
+<div id="gate"></div>
+<script>"use strict";
+const WARDS=["東区","博多区","中央区","南区","城南区","早良区","西区"];
+const STATUS=[
+  {k:"new",l:"未訪問",c:"--s-new"},{k:"target",l:"対象宅",c:"--s-target",x:";color:#222"},{k:"away",l:"留守",c:"--s-away"},{k:"ng",l:"断られた",c:"--s-ng"},
+  {k:"lead",l:"見込み",c:"--s-lead"},{k:"appo",l:"アポ",c:"--s-quote"},{k:"won",l:"成約",c:"--s-won"},{k:"vacant",l:"空き家",c:"--s-vacant",x:";background:#fff;color:#D0021B;box-shadow:inset 0 0 0 1.5px #D0021B"}];
+const SMAP=Object.fromEntries(STATUS.map(s=>[s.k,s]));SMAP.quote={k:"quote",l:"見積提出",c:"--s-quote"};
+const WALLS=["","窯業系サイディング","金属サイディング","モルタル","ALC","タイル","その他"];
+const CONTACT=[{k:"ih",l:"対面1",d:"インターホンで対応"},{k:"door",l:"対面2",d:"インターホン後に直接対面"},{k:"out",l:"外面",d:"インターホンなしで外で面談"}];
+const TALK=[{k:1,l:"フルトーク"},{k:2,l:"見込み"},{k:3,l:"アポ"}];
+const METRICS=[
+  {k:"visit",l:"総訪問",f:v=>true},
+  {k:"t1",l:"対面1",f:v=>v.contact==="ih"||v.contact==="door"},
+  {k:"t2",l:"対面2",f:v=>v.contact==="door"},
+  {k:"out",l:"外面",f:v=>v.contact==="out"},
+  {k:"full",l:"フルトーク",f:v=>(v.talk||0)>=1},
+  {k:"lead",l:"見込み",f:v=>(v.talk||0)>=2},
+  {k:"appo",l:"アポ",f:v=>(v.talk||0)>=3},
+  {k:"won",l:"成約",f:v=>v.result==="won"}];
+
+const S={customers:[],assets:null,me:null,canWrite:null,tab:"map",ward:"all",status:"all",owner:"all",q:"",picked:[],ps:{},db:null,user:null,dl:null,period:"today",staff:"all"};
+const $=id=>document.getElementById(id);
+function h(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs||{})){if(v==null||v===false)continue;if(k==="class")e.className=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(k==="style")e.style.cssText=v;else e.setAttribute(k,v===true?"":v)}for(const k of kids.flat()){if(k==null||k===false)continue;e.append(k.nodeType?k:document.createTextNode(String(k)))}return e}
+const ymd=d=>d.toLocaleDateString("sv-SE");
+const today=()=>ymd(new Date());
+const fmtDate=d=>{if(!d)return"";const[y,m,dd]=d.slice(0,10).split("-");return `${+m}/${+dd}`};
+const fmtDT=iso=>{const d=new Date(iso);return `${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`};
+const addrOf=c=>c.address||c.town||"";
+const fullAddr=c=>`福岡県福岡市${c.ward||""}${addrOf(c)}`;
+const gpos=c=>hasPos(c)?`${c.lat.toFixed(6)},${c.lng.toFixed(6)}`:fullAddr(c);
+const mapsSearch=c=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(gpos(c));
+const mapsPano=c=>"https://www.google.com/maps/@?api=1&map_action=pano&viewpoint="+encodeURIComponent(gpos(c));
+const mapsNav=c=>"https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(gpos(c));
+function toast(msg){const t=h("div",{class:"toast",role:"status"},msg);document.body.append(t);setTimeout(()=>t.remove(),2600)}
+const ownerName=id=>!id?"未設定":(id===S.me?"自分":((S.ps[id]&&S.ps[id].name)||"スタッフ"));
+const dispName=c=>c.name||"(表札名なし)";
+
+function isToday(c){
+  if(c.status==="won"||c.status==="ng")return false;
+  if(c.nextDate)return c.nextDate<=today();
+  return c.status==="new"||c.status==="away"||c.status==="target";
+}
+function filtered(){
+  const q=S.q.trim();
+  return S.customers.filter(c=>{
+    if(S.tab==="today"&&!isToday(c))return false;
+    if(S.ward!=="all"&&c.ward!==S.ward)return false;
+    if(S.status!=="all"&&c.status!==S.status)return false;
+    if(S.owner==="me"&&c.owner!==S.me)return false;
+    if(S.owner!=="all"&&S.owner!=="me"&&c.owner!==S.owner)return false;
+    if(q&&!`${c.name||""} ${c.ward||""}${addrOf(c)} ${c.phone||""} ${c.memo||""}`.includes(q))return false;
+    return true;
+  });
+}
+
+async function render(){
+  const ids=[...new Set(S.customers.flatMap(c=>[c.owner,...(c.visits||[]).map(v=>v.by)]).filter(Boolean))];
+  const asked=S.asked||(S.asked=new Set());if(S.user&&ids.some(i=>!asked.has(i))){ids.forEach(i=>asked.add(i));S.user.profiles(ids).then(p=>{S.ps=p||{};render()}).catch(()=>{})}
+  $("n-today").textContent=S.customers.filter(isToday).length;
+  $("n-all").textContent=S.customers.length;
+  for(const b of document.querySelectorAll(".tab"))b.setAttribute("aria-selected",String(b.dataset.tab===S.tab));
+  const stats=S.tab==="stats",onMap=S.tab==="map";$("listView").hidden=stats||onMap;$("mapView").hidden=!onMap;$("statsView").hidden=!stats;
+  if(onMap){$("add").hidden=true;$("routebar").hidden=true;renderMap();return}
+  if(stats){$("add").hidden=true;$("routebar").hidden=true;renderStats(ids);return}
+  const w=$("wards");w.replaceChildren(...["all",...WARDS].map(k=>h("button",{class:"chip","aria-pressed":String(S.ward===k),onclick:()=>{S.ward=k;render()}},k==="all"?"全区":k)));
+  const owners=[...new Set(S.customers.map(c=>c.owner).filter(Boolean))];
+  $("owners").replaceChildren(...[["all","全員の担当"],["me","自分の担当"],...owners.filter(i=>i!==S.me).map(i=>[i,ownerName(i)])].map(([k,l])=>h("button",{class:"chip","aria-pressed":String(S.owner===k),onclick:()=>{S.owner=k;render()}},l)));
+  const saved=S.status;S.status="all";const base=filtered();S.status=saved;
+  $("summary").replaceChildren(...STATUS.map(s=>h("button",{"aria-pressed":String(S.status===s.k),onclick:()=>{S.status=S.status===s.k?"all":s.k;render()},style:`border-top:3px solid var(${s.c})`},h("b",{},base.filter(c=>c.status===s.k).length),h("span",{},s.l))));
+  const list=$("list");const rows=filtered();
+  if(!S.db){list.replaceChildren();updRoute();return}
+  if(!S.customers.length){list.replaceChildren(h("div",{class:"empty"},h("h2",{},"まだ訪問先がありません"),"地図で家をタップするか、右下の「＋ 訪問先を追加」で登録します。"));updRoute();return}
+  if(!rows.length){list.replaceChildren(h("div",{class:"empty"},h("h2",{},S.tab==="today"?"今日回る予定の訪問先はありません":"条件に合う訪問先がありません"),"未訪問・留守の家と、再訪予定日が来た家がここに並びます。"));updRoute();return}
+  rows.sort((a,b)=>(WARDS.indexOf(a.ward)-WARDS.indexOf(b.ward))||(a.address||"").localeCompare(b.address||"","ja"));
+  const out=[];let lastW=null;
+  for(const c of rows){
+    if(c.ward!==lastW){out.push(h("div",{class:"group"},c.ward||"区 未設定"));lastW=c.ward}
+    const s=SMAP[c.status]||SMAP.new;const vs=c.visits||[];const last=vs.slice(-1)[0];
+    const due=c.nextDate&&c.nextDate<=today();
+    out.push(h("div",{class:"card"},
+      h("div",{class:"stripe",style:`background:var(${s.c})`}),
+      h("button",{class:"body",onclick:()=>openDetail(c.id)},
+        h("div",{class:"name"},dispName(c),h("span",{class:"pill",style:`background:var(${s.c})${s.x||""}`},s.l)),
+        h("div",{class:"addr"},`${c.ward||""}${addrOf(c)}`),
+        h("div",{class:"meta"},
+          c.nextDate?h("span",{class:due?"due":""},`再訪 ${fmtDate(c.nextDate)}${c.nextDate<today()?"(期限切れ)":""}`):null,
+          vs.length?h("span",{},`訪問${vs.length}回・前回 ${fmtDT(last.at)}`):null,
+          (c.photos||[]).length?h("span",{},`写真${c.photos.length}枚`):null,
+          h("span",{},`担当 ${ownerName(c.owner)}`))),
+      h("label",{class:"pick",title:"ルートに入れる"},h("input",{type:"checkbox",id:"pick-"+c.id,"aria-label":"ルートに入れる",checked:S.picked.includes(c.id),onchange:e=>{if(e.target.checked){if(!c.address&&!hasPos(c)){e.target.checked=false;toast("住所が未入力のためルートに入れられません");return}if(S.picked.length>=10){e.target.checked=false;toast("ルートは10件までです");return}S.picked.push(c.id)}else S.picked=S.picked.filter(i=>i!==c.id);updRoute()}}))));
+  }
+  list.replaceChildren(...out);updRoute();
+}
+function updRoute(){
+  S.picked=S.picked.filter(id=>S.customers.some(c=>c.id===id));
+  const n=S.picked.length;$("routebar").hidden=!n;$("add").hidden=!!n;$("routeN").textContent=n;
+  if(!n)return;
+  const cs=S.picked.map(id=>S.customers.find(c=>c.id===id));
+  const dest=cs[cs.length-1];const wps=cs.slice(0,-1).map(gpos);
+  let u="https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(gpos(dest));
+  if(wps.length)u+="&waypoints="+encodeURIComponent(wps.join("|"));
+  $("routeGo").href=u;
+}
+
+/* ---------- 集計 ---------- */
+function periodStart(p){
+  const d=new Date();d.setHours(0,0,0,0);
+  if(p==="today")return d;
+  if(p==="week"){const wd=(d.getDay()+6)%7;d.setDate(d.getDate()-wd);return d}
+  if(p==="month"){d.setDate(1);return d}
+  return new Date(0);
+}
+function count(vs){const o={};for(const m of METRICS)o[m.k]=vs.filter(v=>v.m[m.k]).length;return o}
+const pct=(a,b)=>b?Math.round(a/b*100)+"%":"—";
+function renderStats(ids){
+  const from=periodStart(S.period).getTime();
+  const all=S.customers.flatMap(annotate).filter(v=>new Date(v.at).getTime()>=from);
+  const vs=S.staff==="all"?all:all.filter(v=>v.by===S.staff);
+  const n=count(vs);
+  const staffIds=[...new Set(all.map(v=>v.by).filter(Boolean))];
+  const periods=[["today","今日"],["week","今週"],["month","今月"],["all","全期間"]];
+  const max=Math.max(1,n.visit);
+  const view=$("statsView");
+  view.replaceChildren(
+    h("div",{class:"filters"},
+      h("div",{class:"chips"},periods.map(([k,l])=>h("button",{class:"chip","aria-pressed":String(S.period===k),onclick:()=>{S.period=k;render()}},l))),
+      h("div",{class:"chips"},[["all","全員"],...staffIds.map(i=>[i,ownerName(i)])].map(([k,l])=>h("button",{class:"chip","aria-pressed":String(S.staff===k),onclick:()=>{S.staff=k;render()}},l)))),
+    h("div",{class:"kpis"},[
+      ["対面2率","対面2 ÷ 対面1",n.t2,n.t1],
+      ["フルトーク率","フルトーク ÷ 対面2+外面",n.full,n.t2+n.out],
+      ["見込み率","見込み ÷ フルトーク",n.lead,n.full],
+      ["アポ率","アポ ÷ 見込み",n.appo,n.lead]].map(([l,d,x,y])=>h("div",{class:"kpi"},
+        h("div",{style:"font-weight:700;font-size:13px;white-space:nowrap"},l),h("b",{},pct(x,y)),h("div",{style:"font-size:13px"},`${x}件 ÷ ${y}件`),h("span",{},d)))),
+    h("div",{class:"block"},h("h3",{},"訪問の内訳"),
+      vs.length?h("div",{class:"funnel"},METRICS.map(m=>h("div",{class:"fr"},h("span",{},m.l),h("div",{class:"bar"},h("i",{style:`width:${n[m.k]/max*100}%`})),h("span",{class:"v"},n[m.k]),h("span",{class:"p"},m.k==="visit"?"":pct(n[m.k],n.visit)))))
+        :h("div",{class:"note"},"この期間の訪問記録はまだありません。訪問先で「営業開始」を押して記録すると、ここに自動で集計されます。"),
+      vs.length?h("div",{class:"note"},"総訪問は行くたびに1件。対面〜成約は1軒につき1回だけ数えます。右端の%は総訪問に対する割合です。"):null),
+    vs.length?h("div",{class:"block"},h("h3",{},"入口ごとの流れ"),h("table",{class:"ptable flow"},
+      h("thead",{},h("tr",{},h("th",{},""),h("th",{},"対面2から"),h("th",{},"外面から"))),
+      h("tbody",{},[["会えた数",null],["フルトーク","full"],["見込み","lead"],["アポ","appo"],["成約","won"]].map(([l,k])=>h("tr",{},h("td",{},l),["in","out"].map(w=>{const base=w==="out"?n.out:n.t2,x=k?vs.filter(v=>v.m[k]&&v.from===w).length:base;return h("td",{},h("b",{},x),k?h("span",{}," "+pct(x,base)):null)}))))),
+      h("div",{class:"note"},"%は、それぞれの「会えた数」に対する割合です。後日の見込みやアポも、最初に会えた入口のほうに入ります。")):"",
+    vs.length?h("div",{class:"block"},h("h3",{},"アポの内訳"),h("div",{class:"funnel"},APPO.map(x=>{const k=vs.filter(v=>v.kind===x.k).length;return h("div",{class:"fr"},h("span",{},x.l),h("div",{class:"bar"},h("i",{style:`width:${n.appo?k/n.appo*100:0}%`})),h("span",{class:"v"},k),h("span",{class:"p"},pct(k,n.appo)))})),h("div",{class:"note"},"その場=初めて話したその場で。即再=同じ日に再訪して。後再=別の日に再訪して。どのアポも、その家が初めてなら見込みにも1件入ります。")):"",
+    staffIds.length>1&&S.staff==="all"?h("div",{class:"block"},h("h3",{},"担当者別"),h("div",{class:"scroll"},h("table",{class:"ptable"},
+      h("thead",{},h("tr",{},h("th",{},"担当"),METRICS.map(m=>h("th",{},m.l)))),
+      h("tbody",{},staffIds.map(i=>{const c=count(all.filter(v=>v.by===i));return h("tr",{},h("td",{},ownerName(i)),METRICS.map(m=>h("td",{},c[m.k])))}))))):"");
+}
+
+/* ---------- シート ---------- */
+function closeSheet(){$("sheetRoot").replaceChildren();clearInterval(S.timer)}
+function sheet(title,sub,...content){
+  clearInterval(S.timer);
+  const sc=h("div",{class:"scrim",onclick:e=>{if(e.target===sc&&!S.inSession)closeSheet()}},
+    h("div",{class:"sheet",role:"dialog","aria-modal":"true","aria-label":title},
+      h("div",{class:"head"},h("div",{},h("h2",{},title),sub?h("div",{class:"addr",style:"color:var(--muted);font-size:13px"},sub):null),h("button",{class:"x","aria-label":"閉じる",onclick:()=>{S.inSession=false;closeSheet()}},"×")),
+      ...content));
+  $("sheetRoot").replaceChildren(sc);
+}
+const canW=()=>S.canWrite!==false;
+
+function openDetail(id){
+  S.inSession=false;
+  const c=S.customers.find(x=>x.id===id);if(!c)return;
+  const s=SMAP[c.status]||SMAP.new;
+  const phone=c.phone?h("dd",{},h("span",{style:"user-select:all"},c.phone)," ",h("button",{class:"btn small",onclick:async()=>{try{await navigator.clipboard.writeText(c.phone);toast("電話番号をコピーしました")}catch(e){toast("長押しで番号を選択してコピーしてください")}}},"コピー")):h("dd",{},"—");
+  const visits=(c.visits||[]).slice().reverse();
+  const vLabel=v=>{const p=["訪問"];const ct=CONTACT.find(x=>x.k===v.contact);if(ct)p.push(ct.l);const t=TALK.filter(x=>(v.talk||0)>=x.k).map(x=>x.l);p.push(...t);if((v.talk||0)>=3&&v.appo)p[p.length-1]=(APPO.find(x=>x.k===v.appo)||{l:"アポ"}).l;return p.join(" → ")};
+  sheet(dispName(c),`${c.ward||""}${addrOf(c)}`,
+    canW()?h("button",{class:"btn primary",style:"width:100%;padding:16px;font-size:18px;margin-bottom:8px",onclick:()=>openSession(c.id)},"営業開始"):null,
+    h("div",{class:"actions"},
+      c.address||hasPos(c)?h("a",{class:"btn",href:mapsNav(c),target:"_blank",rel:"noopener"},"ナビ開始"):null,
+      c.address||hasPos(c)?h("a",{class:"btn",href:mapsSearch(c),target:"_blank",rel:"noopener"},"Googleマップ"):null,
+      hasPos(c)?h("a",{class:"btn",href:mapsPano(c),target:"_blank",rel:"noopener"},"ストリートビュー"):null,
+      hasPos(c)?h("button",{class:"btn",onclick:()=>showOnMap(c)},"ピンの位置を見る"):null),
+    h("div",{class:"block"},h("h3",{},"訪問先の情報"),
+      h("dl",{},
+        h("dt",{},"ステータス"),h("dd",{},h("span",{class:"pill",style:`background:var(${s.c})${s.x||""}`},s.l)),
+        h("dt",{},"電話"),phone,
+        h("dt",{},"築年数"),h("dd",{},c.age?`約${c.age}年`:"—"),
+        h("dt",{},"外壁材"),h("dd",{},c.wall||"—"),
+        h("dt",{},"外壁の状態"),h("dd",{},c.condition||"—"),
+        h("dt",{},"前面道路"),h("dd",{},c.road?`幅 約${c.road}m`:"—"),
+        h("dt",{},"メモ"),h("dd",{},c.memo||"—"),
+        h("dt",{},"担当"),h("dd",{},ownerName(c.owner)),
+        h("dt",{},"再訪予定"),h("dd",{},c.nextDate?fmtDate(c.nextDate):"—"))),
+    h("div",{class:"block"},h("h3",{},`写真(${(c.photos||[]).length}枚)`),thumbs(c),h("button",{class:"btn small",style:"min-height:44px",onclick:()=>openPhotos(c.id)},"写真を足す・見る")),
+    h("div",{class:"block"},h("h3",{},`訪問履歴(${visits.length}回)`),
+      visits.length?h("ul",{class:"log"},visits.map(v=>h("li",{},
+        h("div",{},h("span",{class:"when"},fmtDT(v.at))," ",h("b",{},(SMAP[v.result]||{}).l||"")," ・ ",ownerName(v.by)),
+        h("div",{},vLabel(v)),v.note?h("div",{},v.note):null))):h("div",{class:"note"},"まだ記録がありません")),
+    canW()?h("div",{class:"row"},h("button",{class:"btn",onclick:()=>openForm(c)},"情報を編集"),h("button",{class:"btn danger",onclick:()=>confirmDelete(c)},"削除")):null);
+}
+
+function openSession(id){
+  const c=S.customers.find(x=>x.id===id);if(!c)return;
+  const st={contact:null,talk:0,kind:null,result:null,resultTouched:false,start:Date.now()};
+  const clock=h("span",{},"0:00");
+  /* 前に話した家は同じ入口を引き継ぐ。初めてなら、対面2か外面かを本人に選んでもらう */
+  const prev=prevContact(c),noPlace=()=>(st.talk>0||st.result==="won")&&!st.contact;
+  const ask=h("div",{class:"ask",hidden:true},h("b",{},"どこで話しましたか?"),h("div",{class:"actions",style:"margin:8px 0 0"},[["door","対面2","インターホンの後に対面"],["out","外面","外で直接面談"]].map(([k,l,d])=>h("button",{class:"btn",style:"min-height:56px;flex-direction:column;gap:0",onclick:()=>{st.contact=k;paint()}},l,h("span",{style:"font-size:12px;font-weight:400"},d)))));
+  const contactBtns=CONTACT.map(x=>h("button",{class:"stage",onclick:()=>{st.contact=st.contact===x.k?null:x.k;paint()}},h("span",{class:"no"},"✓"),h("span",{},x.l,h("div",{style:"font-size:12px;font-weight:400;color:var(--muted)"},x.d))));
+  const talkBtns=TALK.map(x=>h("button",{class:"stage",onclick:()=>{st.talk=st.talk===x.k?x.k-1:x.k;if(!st.contact&&st.talk)st.contact=prev;paint()}},h("span",{class:"no"},x.k),h("span",{},x.l)));
+  const resOpts=["away","ng","lead","appo","won"];
+  const resBtns=resOpts.map(k=>h("button",{onclick:()=>{st.result=k;st.resultTouched=true;const need=k==="appo"?3:k==="lead"?2:0;if(st.talk<need)st.talk=need;if((need||k==="won")&&!st.contact)st.contact=prev;paint()}},SMAP[k].l));
+  const autoKind=appoKind(liveVisits(c),new Date(st.start).toISOString());
+  const kindBtns=APPO.map(x=>h("button",{onclick:()=>{st.kind=x.k;paint()}},x.l,h("div",{style:"font-size:11px;font-weight:400;color:var(--muted)"},x.d)));
+  const kindBox=h("div",{style:"margin-top:10px",hidden:true},h("h3",{},"どのアポ?(自動で選びます)"),h("div",{class:"results"},kindBtns));
+  const plus=h("div",{role:"status",style:"font-weight:700;font-size:13px;margin-bottom:6px"});
+  const visitNow=()=>({at:new Date(st.start).toISOString(),by:S.me,contact:st.contact,talk:st.talk,result:st.result,...(st.talk>=3?{appo:st.kind||autoKind}:{})});
+  const note=h("textarea",{id:"s-note",rows:"2",placeholder:"例:奥様対応。築20年、10年前に一度塗装。"});
+  const next=h("input",{id:"s-next",type:"date",value:c.nextDate||""});
+  function autoResult(){if(st.talk>=3)return"appo";if(st.talk>=2)return"lead";if(st.contact)return"ng";return"away"}
+  function paint(){
+    contactBtns.forEach((b,i)=>{const k=CONTACT[i].k;b.setAttribute("aria-pressed",String(st.contact===k||(k==="ih"&&st.contact==="door")))});
+    talkBtns.forEach((b,i)=>b.setAttribute("aria-pressed",String(st.talk>=TALK[i].k)));
+    if(!st.resultTouched)st.result=autoResult();
+    resBtns.forEach((b,i)=>b.setAttribute("aria-pressed",String(st.result===resOpts[i])));
+    ask.hidden=!noPlace();kindBox.hidden=st.talk<3;kindBtns.forEach((b,i)=>b.setAttribute("aria-pressed",String((st.kind||autoKind)===APPO[i].k)));
+    plus.textContent="今回増える数:"+plusText(c,visitNow());
+  }
+  const doSave=async()=>{
+    if(noPlace()){toast("対面2か外面を選んでください");ask.scrollIntoView({block:"center"});return}
+    const keep=st.result==="away"&&["lead","appo"].includes(c.status);
+    const v={...visitNow(),end:new Date().toISOString(),note:note.value.trim(),...(keep?{keep:true}:{})};
+    const visits=[...((custOf(c.id)||c).visits||[]),v];
+    const patch={visits,...(c.vacant?{vacant:false}:{}),status:keep?c.status:st.result,nextDate:next.value||"",updatedAt:v.end};
+    if(await write(()=>S.db.doc("customers/"+c.id).update(patch))){S.inSession=false;applyLocal(c.id,patch);toast("営業を記録しました");closeSheet();if(st.result==="won")openWon(c.id)}
+  };
+  const save=h("button",{class:"btn primary",style:"width:100%;min-height:52px;font-size:17px",onclick:doSave},"営業終了して保存");
+  S.inSession=true;
+  sheet(dispName(c),`${c.ward||""}${addrOf(c)}`,
+    h("div",{class:"live"},h("span",{},h("span",{class:"dot"}),"営業中 ",clock),h("button",{class:"endbtn",onclick:doSave},"営業終了・保存")),
+    h("div",{class:"block"},h("h3",{},"総訪問 1(自動でカウント) ・ 接触"),h("div",{class:"stages"},contactBtns),h("div",{class:"note"},"留守なら何も押さずに保存。対面2を押すと対面1も自動でカウントされます。")),
+    h("div",{class:"block"},h("h3",{},"トーク"),h("div",{class:"stages"},talkBtns),ask,h("div",{class:"note"},"見込み・アポを押すと、そこまでの段階もまとめてカウントされます。この家で前に数えた段階は、二重に数えません。"),kindBox),
+    h("div",{class:"block"},h("h3",{},"結果(ピンの色)"),h("div",{class:"results"},resBtns),
+      h("label",{class:"f",style:"margin-top:10px"},"メモ",note),h("label",{class:"f"},"次回訪問日",next)),
+    h("div",{class:"savebar"},plus,save));
+  paint();
+  S.timer=setInterval(()=>{const s=Math.floor((Date.now()-st.start)/1000);clock.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`},1000);
+}
+
+function confirmDelete(c){
+  sheet("この訪問先を削除しますか?",`${dispName(c)}(${c.ward||""}${c.address||""})`,
+    h("p",{},`訪問履歴・写真${(c.photos||[]).length}枚・集計の数字も含めて全員の画面から消えます。元に戻せません。`),
+    h("div",{class:"row"},h("button",{class:"btn",onclick:()=>openDetail(c.id)},"やめる"),
+      h("button",{class:"btn primary",style:"background:var(--s-ng);border-color:var(--s-ng)",onclick:async()=>{if(await write(()=>S.db.doc("customers/"+c.id).delete())){dropPhotos(c);toast("削除しました");closeSheet()}}},"削除する")));
+}
+
+function openForm(c){
+  const isNew=!c;c=c||{status:"new",ward:S.ward!=="all"?S.ward:"",owner:S.me};
+  const f={
+    name:h("input",{id:"f-name",value:c.name||"",placeholder:"山田 様(表札名・空欄でも可)",autocomplete:"off"}),
+    ward:h("select",{id:"f-ward"},h("option",{value:""},"選択してください"),WARDS.map(w=>h("option",{value:w,selected:c.ward===w},w))),
+    address:h("input",{id:"f-addr",value:c.address||c.town||"",placeholder:"例:香椎駅前1-2-3"}),
+    phone:h("input",{id:"f-phone",type:"tel",value:c.phone||"",placeholder:"090-0000-0000"}),
+    age:h("input",{id:"f-age",type:"number",inputmode:"numeric",min:"0",max:"100",value:c.age||"",placeholder:"15"}),
+    wall:h("select",{id:"f-wall"},WALLS.map(w=>h("option",{value:w,selected:(c.wall||"")===w},w||"不明"))),
+    condition:h("input",{id:"f-cond",value:c.condition||"",placeholder:"例:チョーキングあり、目地ひび割れ"}),
+    nextDate:h("input",{id:"f-next",type:"date",value:c.nextDate||""}),
+    road:h("input",{id:"f-road",type:"number",inputmode:"decimal",step:"0.1",min:"0",max:"60",value:c.road||"",placeholder:"4.0"}),
+    memo:h("textarea",{id:"f-memo",rows:"3",placeholder:"家族構成、ご近所情報など"},c.memo||"")
+  };
+  const ownerSel=h("select",{id:"f-owner"});
+  const ownerIds=[...new Set([S.me,c.owner,...S.customers.map(x=>x.owner)].filter(Boolean))];
+  for(const i of ownerIds)ownerSel.append(h("option",{value:i,selected:c.owner===i},ownerName(i)));
+  if(S.user&&S.user.search){S.user.search("").then(hits=>{for(const p of hits||[])if(!ownerIds.includes(p.id)){ownerSel.append(h("option",{value:p.id},p.name||"スタッフ"));ownerIds.push(p.id)}}).catch(()=>{})}
+  sheet(isNew?"訪問先を追加":"訪問先の情報を編集",null,
+    h("form",{onsubmit:async e=>{
+      e.preventDefault();
+      const d={name:f.name.value.trim(),ward:f.ward.value,address:f.address.value.trim(),phone:f.phone.value.trim(),age:f.age.value?Number(f.age.value):null,wall:f.wall.value,condition:f.condition.value.trim(),road:f.road.value?Number(f.road.value):null,nextDate:f.nextDate.value||"",memo:f.memo.value.trim(),owner:ownerSel.value||S.me||null,updatedAt:new Date().toISOString()};
+      if((!d.ward||!d.address)&&!hasPos(c)){toast("区と住所を入力してください");return}
+      if(isNew){
+        const ref=S.db.collection("customers").doc();
+        if(await write(()=>ref.set({...d,status:"new",visits:[],createdAt:d.updatedAt,createdBy:S.me}))){toast("追加しました");closeSheet();openDetail(ref.id);findPlace(fullAddr(d)).then(p=>{if(p&&Number.isFinite(p.lat))S.db.doc("customers/"+ref.id).update({lat:p.lat,lng:p.lng}).catch(()=>{})})}
+      }else if(await write(()=>S.db.doc("customers/"+c.id).update(d))){toast("保存しました");openDetail(c.id)}
+    }},
+      h("div",{class:"grid2"},h("label",{class:"f"},"区 *",f.ward),h("label",{class:"f"},"表札名",f.name)),
+      h("label",{class:"f"},"町名・番地 * (福岡市○○区 の後ろ)",f.address),
+      h("div",{class:"grid2"},h("label",{class:"f"},"電話",f.phone),h("label",{class:"f"},"築年数(年)",f.age)),
+      h("div",{class:"grid2"},h("label",{class:"f"},"外壁材",f.wall),h("label",{class:"f"},"次回訪問日",f.nextDate)),
+      h("div",{class:"grid2"},h("label",{class:"f"},"外壁の状態",f.condition),h("label",{class:"f"},"前面道路の幅(m)",f.road)),
+      h("label",{class:"f"},"担当",ownerSel),
+      h("label",{class:"f"},"メモ",f.memo),
+      h("button",{class:"btn primary",type:"submit",style:"width:100%"},isNew?"追加する":"保存する")));
+  if(isNew)setTimeout(()=>f.address.focus(),50);
+}
+
+async function write(fn){
+  try{await fn();return true}catch(e){
+    const m=e&&e.message||"";
+    toast(m==="owner_only"?"削除できるのは、登録した本人か管理者だけです":m==="not_found"?"この家は、ほかの人が削除したようです":m==="not_member"||m==="admin_only"?"この操作の権限がありません":m==="too_large"?"この家の記録が多すぎて保存できません":m==="cannot_demote_self"?"自分を管理者から外すことはできません":e&&e.code==="signed_out"?"ログインし直してください":"保存できませんでした。電波を確認して、もう一度押してください");
+    return false}
+}
+
+async function exportCsv(){
+  if(!S.dl)return;
+  const cols=["表札名","区","住所","電話","築年数","外壁材","外壁の状態","前面道路幅m","写真枚数","ステータス","次回訪問日","担当","訪問回数","最終訪問","メモ"];
+  const esc=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const lines=[cols.join(",")].concat(S.customers.map(c=>{const l=(c.visits||[]).slice(-1)[0];return[c.name,c.ward,c.address,c.phone,c.age,c.wall,c.condition,c.road,(c.photos||[]).length,(SMAP[c.status]||{}).l,c.nextDate,ownerName(c.owner),(c.visits||[]).length,l?fmtDT(l.at):"",c.memo].map(esc).join(",")}));
+  try{await S.dl.save({filename:`訪問先リスト_${today()}.csv`,data:"﻿"+lines.join("\r\n")})}catch(e){toast("書き出しできませんでした")}
+}
+
+function toggleMode(){const r=document.documentElement,d=r.dataset.mode!=="dark";if(d)r.dataset.mode="dark";else delete r.dataset.mode;document.querySelector("meta[name=color-scheme]").content=d?"dark":"only light";LS.set("vh-mode",d?"dark":"light")}
+$("menu").addEventListener("click",()=>{if(S.db)openMenu()});
+for(const b of document.querySelectorAll(".tab"))b.addEventListener("click",()=>{S.tab=b.dataset.tab;render()});
+$("q").addEventListener("input",e=>{S.q=e.target.value;render()});
+$("add").addEventListener("click",()=>{if(!S.db){toast("保存機能に接続できません");return}if(S.canWrite===false){toast("このページを編集する権限がありません");return}openForm(null)});
+$("routeClear").addEventListener("click",()=>{S.picked=[];render()});
+$("csv").addEventListener("click",exportCsv);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!S.inSession)closeSheet()});
+/* データの置き場所(Supabase)とのやりとり。画面側からは S.db / S.user / S.assets / S.dl として使う */
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,v)}catch(e){}}};
+const C={cfg:null,ses:null,rows:new Map(),since:"",members:[],me:null,sub:null,busy:null,timer:0};
+class ApiError extends Error{constructor(status,code,msg){super(msg||code||String(status));this.status=status;this.code=code}}
+
+/* つなぎ先。公開してよい番号(publishable key)だけを受け付け、秘密の番号は断る */
+function checkCfg(url,key){
+  url=String(url||"").trim().replace(/\/+$/,"");key=String(key||"").trim();
+  if(!/^https:\/\/[a-z0-9-]+\.supabase\.co$/.test(url))return"Project URL は https://○○○.supabase.co の形です";
+  if(/^sb_secret_/.test(key))return"それは秘密の番号(secret key)です。貼らずに、publishable key を使ってください";
+  if(!/^sb_publishable_[\w-]{10,}$/.test(key)){
+    let role="";try{role=JSON.parse(atob(key.split(".")[1].replace(/-/g,"+").replace(/_/g,"/"))).role}catch(e){}
+    if(role==="service_role")return"それは秘密の番号(service_role)です。貼らずに、publishable key を使ってください";
+    if(role!=="anon")return"publishable key は sb_publishable_ で始まります";
+  }
+  return{url,key};
+}
+async function raw(path,{method="GET",body,headers={},auth=true}={}){
+  const h={apikey:C.cfg.key,...headers};if(auth&&C.ses)h.Authorization="Bearer "+C.ses.at;
+  if(body&&!(body instanceof Blob)){h["Content-Type"]="application/json";body=JSON.stringify(body)}
+  const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),body instanceof Blob?90000:25000);
+  try{
+    const r=await fetch(C.cfg.url+path,{method,headers:h,body,signal:ctl.signal,cache:"no-store"}),x=await r.text();let j=null;try{j=x?JSON.parse(x):null}catch(e){}
+    if(!r.ok)throw new ApiError(r.status,j&&(j.code||j.error_code||j.error),j&&(j.message||j.msg||j.error_description));
+    return j;
+  }finally{clearTimeout(t)}
+}
+function keep(s){C.ses=s?{at:s.access_token,rt:s.refresh_token,exp:Date.now()+(s.expires_in||3600)*1000}:null;LS.set("vh-ses",C.ses?JSON.stringify(C.ses):null)}
+function renew(){
+  return C.busy||(C.busy=(async()=>{
+    /* 別のタブが先に更新していたら、それを使う */
+    try{const o=JSON.parse(LS.get("vh-ses"));if(o&&o.rt!==C.ses.rt&&o.exp>Date.now()+60000){C.ses=o;return}}catch(e){}
+    try{keep(await raw("/auth/v1/token?grant_type=refresh_token",{method:"POST",body:{refresh_token:C.ses.rt},auth:false}))}
+    catch(e){if(e.status===400||e.status===401||e.status===403){signOut(true);throw new ApiError(401,"signed_out")}throw e}
+  })().finally(()=>{C.busy=null}));
+}
+async function api(path,o){
+  if(!C.ses)throw new ApiError(401,"signed_out");
+  if(C.ses.exp<Date.now()+60000)await renew();
+  try{return await raw(path,o)}catch(e){if(e.status!==401)throw e;await renew();return raw(path,o)}
+}
+const rpc=(n,b={})=>api("/rest/v1/rpc/"+n,{method:"POST",body:b});
+async function signIn(email,pass){keep(await raw("/auth/v1/token?grant_type=password",{method:"POST",body:{email,password:pass},auth:false}))}
+function signOut(quiet){const at=C.ses&&C.ses.at;if(at&&!quiet)raw("/auth/v1/logout?scope=local",{method:"POST"}).catch(()=>{});keep(null);C.rows.clear();C.since="";C.me=null;clearInterval(C.timer);S.db=S.user=S.assets=null;S.customers=[];closeSheet();render();showLogin(quiet?"ログインの期限が切れました。もう一度ログインしてください":"")}
+
+/* ---------- 訪問先 ---------- */
+const vKey=v=>v.at+"|"+v.by;
+function take(r){if(r.deleted)C.rows.delete(r.id);else C.rows.set(r.id,r.data)}
+const emit=()=>{S.customers=[...C.rows].map(([id,d])=>({id,visits:[],...d}));render()};
+async function pull(){
+  if(!C.ses||C.pulling)return;C.pulling=true;
+  try{
+    /* 時計の境目で取りこぼさないよう、前回より少し前から読み直す */
+    const from=C.since?new Date(Date.parse(C.since)-10000).toISOString():"1970-01-01T00:00:00Z";
+    let last=null,ch=0;
+    for(;;){
+      const q=last?`&or=(updated_at.gt.${encodeURIComponent('"'+last.updated_at+'"')},and(updated_at.eq.${encodeURIComponent('"'+last.updated_at+'"')},id.gt.${last.id}))`:`&updated_at=gte.${encodeURIComponent(from)}`;
+      const l=await api(`/rest/v1/customers?select=id,data,deleted,updated_at&order=updated_at.asc,id.asc&limit=500${q}`);
+      for(const r of l){const o=C.rows.get(r.id);if(r.deleted?o:JSON.stringify(o)!==JSON.stringify(r.data)){take(r);ch++}if(r.updated_at>C.since)C.since=r.updated_at}
+      if(l.length<500)break;last=l[l.length-1];
+    }
+    S.net=true;if(ch||!S.loaded){S.loaded=true;emit()}
+  }catch(e){if(e.code!=="signed_out"&&S.net!==false){S.net=false;if(S.loaded)toast("通信できません。電波のある所で自動的につながります");else{render()}}}
+  finally{C.pulling=false}
+}
+const newId=()=>{const a=new Uint8Array(20);crypto.getRandomValues(a);return[...a].map(x=>"0123456789abcdefghijklmnopqrstuv"[x&31]).join("")};
+async function saveRow(id,isNew,p){
+  const o=C.rows.get(id)||{},set={...p},a={p_id:id,p_new:isNew,p_set:set};delete set.visits;delete set.photos;
+  const diff=(now,was,key)=>{const w=new Map(was.map(x=>[key(x),x])),n=new Set(now.map(key));return[now.filter(x=>!w.has(key(x))||JSON.stringify(w.get(key(x)))!==JSON.stringify(x)),was.map(key).filter(k=>!n.has(k))]};
+  if(p.visits)[a.p_add_visits,a.p_del_visits]=diff(p.visits,o.visits||[],vKey);
+  if(p.photos)[a.p_add_photos,a.p_del_photos]=diff(p.photos,o.photos||[],x=>x.id);
+  const r=await rpc("save_customer",a);take(Array.isArray(r)?r[0]:r);emit();
+}
+const docRef=id=>({id,set:d=>saveRow(id,true,d),update:d=>saveRow(id,false,d),delete:async()=>{await rpc("delete_customer",{p_id:id});C.rows.delete(id);emit()}});
+const cloudDb={doc:p=>docRef(p.split("/")[1]),collection:()=>({doc:()=>docRef(newId())})};
+
+/* ---------- 写真:期限つきの住所をそのつど作って見せる ---------- */
+const signed=new Map();
+const pPath=id=>encodeURIComponent(id)+".jpg";
+async function photoSrc(id){
+  const c=signed.get(id);if(c&&c.exp>Date.now())return c.url;
+  const j=await api("/storage/v1/object/sign/photos/"+pPath(id),{method:"POST",body:{expiresIn:3600}}),url=C.cfg.url+"/storage/v1"+(j.signedURL||j.signedUrl);
+  signed.set(id,{url,exp:Date.now()+3300000});return url;
+}
+function photoImg(p,a){const i=h("img",a);photoSrc(p.id).then(u=>{i.src=u}).catch(()=>{i.alt="写真を読み込めませんでした"});return i}
+const cloudAssets={upload:async b=>{const id=newId();await api("/storage/v1/object/photos/"+pPath(id),{method:"POST",body:b,headers:{"Content-Type":"image/jpeg","x-upsert":"false"}});return{id}},delete:id=>api("/storage/v1/object/photos/"+pPath(id),{method:"DELETE"})};
+const cloudUser={profiles:async()=>Object.fromEntries(C.members.filter(m=>m.uid).map(m=>[m.uid,{name:m.name||m.email.split("@")[0]}])),search:async()=>C.members.filter(m=>m.uid).map(m=>({id:m.uid,name:m.name||m.email.split("@")[0]}))};
+const cloudDl={save:async({filename,data})=>{const u=URL.createObjectURL(new Blob([data],{type:"text/csv;charset=utf-8"})),a=h("a",{href:u,download:filename});document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),60000)}};
+async function loadMembers(){C.members=await api("/rest/v1/members?select=uid,email,name,role&order=created_at.asc")}
+
+/* ---------- 最初の設定とログイン ---------- */
+const field=(l,i)=>h("label",{class:"f"},l,i);
+function gate(...k){$("gate").replaceChildren(h("div",{class:"gatebox"},h("div",{class:"brand"},"VISIONARY HOME"),h("h1",{},"訪問営業管理"),...k));$("gate").hidden=false}
+function showSetup(msg){
+  const u=h("input",{id:"g-url",placeholder:"https://○○○.supabase.co",autocapitalize:"off",autocomplete:"off",inputmode:"url"}),k=h("input",{id:"g-key",placeholder:"sb_publishable_…",autocapitalize:"off",autocomplete:"off"}),er=h("p",{class:"err",role:"alert"},msg||"");
+  gate(h("p",{},"最初の1回だけ、つなぎ先を入れます。Supabase の画面からコピーして貼ってください。"),
+    h("form",{onsubmit:e=>{e.preventDefault();const r=checkCfg(u.value,k.value);if(typeof r==="string"){er.textContent=r;return}C.cfg=r;LS.set("vh-cfg",JSON.stringify(r));showLogin()}},field("Project URL",u),field("Publishable key",k),er,h("button",{class:"btn primary wide",type:"submit"},"次へ")));
+}
+function showLogin(msg){
+  const m=h("input",{id:"g-mail",type:"email",name:"email",autocomplete:"username",autocapitalize:"off"}),p=h("input",{id:"g-pass",type:"password",name:"password",autocomplete:"current-password"}),er=h("p",{class:"err",role:"alert"},msg||""),b=h("button",{class:"btn primary wide",type:"submit"},"ログイン");
+  gate(h("form",{onsubmit:async e=>{
+    e.preventDefault();er.textContent="";b.disabled=true;b.textContent="確認しています…";
+    try{await signIn(m.value.trim(),p.value);p.value="";await start()}
+    catch(x){er.textContent=x.status===400?"メールアドレスかパスワードが違います":x.status===429?"試した回数が多すぎます。少し待ってください":x.code==="not_listed"?"このアカウントは名簿に入っていません。管理者に追加してもらってください":x.status===404||x.code==="PGRST202"?"データの準備(setup.sql の実行)がまだのようです":"つながりませんでした。電波とつなぎ先を確認してください"}
+    b.disabled=false;b.textContent="ログイン";
+  }},field("メールアドレス",m),field("パスワード",p),er,b),h("button",{class:"link",type:"button",onclick:()=>{LS.set("vh-cfg",null);showSetup()}},"つなぎ先を変える"));
+}
+async function start(){
+  C.me=await rpc("join_app");
+  if(!C.me){keep(null);throw new ApiError(403,"not_listed")}
+  await loadMembers();
+  S.me=C.me.uid;S.canWrite=true;S.db=cloudDb;S.user=cloudUser;S.assets=cloudAssets;S.dl=cloudDl;S.asked=null;S.loaded=false;S.net=null;
+  $("me").textContent=(C.me.name||C.me.email.split("@")[0])+" でログイン中";$("csv").hidden=false;$("gate").hidden=true;$("gate").replaceChildren();
+  render();await pull();clearInterval(C.timer);C.timer=setInterval(()=>{if(!document.hidden)pull()},15000);
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&C.me)pull()});
+addEventListener("online",()=>{if(C.me)pull()});
+async function boot(){
+  try{const c=JSON.parse(LS.get("vh-cfg"));const r=c&&checkCfg(c.url,c.key);if(r&&typeof r!=="string")C.cfg=r}catch(e){}
+  if(!C.cfg&&/^#join=/.test(location.hash)){try{const j=JSON.parse(atob(location.hash.slice(6))),r=checkCfg(j.u,j.k);if(typeof r!=="string"){C.cfg=r;LS.set("vh-cfg",JSON.stringify(r))}}catch(e){}}
+  if(/^#join=/.test(location.hash))history.replaceState(null,"",location.pathname);
+  if(!C.cfg)return showSetup();
+  try{C.ses=JSON.parse(LS.get("vh-ses"))}catch(e){}
+  if(!C.ses)return showLogin();
+  try{await start()}catch(e){if(C.ses)gate(h("p",{},"つながりませんでした。電波のある所でもう一度お試しください。"),h("button",{class:"btn primary wide",onclick:()=>location.reload()},"もう一度"),h("button",{class:"link",onclick:()=>signOut()},"ログインし直す"));else showLogin(e.code==="not_listed"?"このアカウントは名簿に入っていません":"")}
+}
+
+/* ---------- メニュー・スタッフ ---------- */
+function openMenu(){
+  S.inSession=false;const b=(t,f,c="")=>h("button",{class:"btn wide "+c,onclick:f},t),adm=C.me&&C.me.role==="admin";
+  sheet("メニュー",$("me").textContent,
+    b("断られた家を回り直しにする",openRound),
+    b(document.documentElement.dataset.mode==="dark"?"明るい画面にする":"暗い画面にする",()=>{toggleMode();openMenu()}),
+    b("CSVで書き出す",exportCsv),
+    adm?b("スタッフの追加・削除",openStaff):null,
+    b("ログアウト",()=>signOut(),"danger"));
+}
+async function openStaff(){
+  S.inSession=false;try{await loadMembers()}catch(e){toast("名簿を読み込めませんでした");return}
+  const m=h("input",{id:"m-mail",type:"email",autocapitalize:"off",autocomplete:"off"}),n=h("input",{id:"m-name",autocomplete:"off",placeholder:"山田"}),link=location.origin+location.pathname+"#join="+btoa(JSON.stringify({u:C.cfg.url,k:C.cfg.key}));
+  sheet("スタッフ",`${C.members.length}人`,
+    h("div",{class:"block"},C.members.map(x=>h("div",{class:"person"},h("div",{},h("b",{},x.name||"(名前なし)"),h("div",{class:"note",style:"margin:0"},`${x.email}・${x.role==="admin"?"管理者":"スタッフ"}${x.uid?"":"・まだログインしていません"}`)),
+      x.uid===S.me?null:h("button",{class:"btn small danger",onclick:async e=>{const b=e.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.textContent="本当に外す";return}if(await write(()=>rpc("remove_member",{p_email:x.email}))){toast("名簿から外しました");openStaff()}}},"外す")))),
+    h("form",{class:"block",onsubmit:async e=>{e.preventDefault();if(!/^\S+@\S+\.\S+$/.test(m.value.trim())){toast("メールアドレスを確認してください");return}const own=m.value.trim().toLowerCase()===C.me.email;if(await write(()=>rpc("save_member",{p_email:m.value,p_name:n.value,p_role:own?"admin":"staff"}))){toast("名簿に入れました");openStaff()}}},
+      h("h3",{},"名簿に入れる・名前を直す"),field("名前",n),field("メールアドレス",m),h("button",{class:"btn primary wide",type:"submit"},"保存する"),
+      h("div",{class:"note"},"ログイン用のアカウントは、Supabase の画面(Authentication → Users → Add user)で同じメールアドレスで作ります。")),
+    h("button",{class:"btn wide",onclick:async()=>{try{await navigator.clipboard.writeText(link);toast("リンクをコピーしました")}catch(e){toast("コピーできませんでした")}}},"スタッフに送るリンクをコピー"));
+}
+
+const mapColor=k=>`var(${(SMAP[k]||SMAP.new).c})`;
+/* ピンの形:見込み=星、アポ=ロゴの家、成約=王冠、それ以外=ふつうのピン。先端は (17,41)。星だけは中心が家の位置 */
+const TAIL='<path class="f" d="M11 26L17 41L23 26z"/>';
+const SHAPE={
+  lead:'<path class="f" d="M17.00 2.00L20.88 12.66L32.22 13.06L23.28 20.04L26.40 30.94L17.00 24.60L7.60 30.94L10.72 20.04L1.78 13.06L13.12 12.66z"/>',
+  /* アポ=VISIONARY HOME のロゴの家(社名なし、コーポレートカラー #193278) */
+  appo:'<g fill="#193278"><path d="M11 27L17 41L23 27z"/><g transform="translate(2 2) scale(.1056) translate(-379 -268)"><path fill="#fff" stroke-width="30" d="M521 268L663 361V510H379V361z"/><path stroke="none" d="M521 268L663 361V510H558L571 484H637V375L521 299L405 375V484H471L484 510H379V361zM436 374H471L521 469L571 374H606L535 510H507z"/></g></g>',
+  /* 空き家=白い丸に赤字の「空」。中心が家の位置 */
+  vacant:'<circle cx="17" cy="17" r="15.5" fill="#fff" stroke="#D0021B" stroke-width="2.5"/><text x="17" y="24.2" text-anchor="middle" font-size="20" font-weight="700" fill="#D0021B" stroke="none">空</text>',
+  won:TAIL+'<path class="f" d="M5 30L2 9L10 16L17 3L24 16L32 9L29 30z"/>'};
+const PLAIN='<path class="f" d="M17 41C15 34 2 27 2 16a15 15 0 0 1 30 0c0 11-13 18-15 25z"/>';
+function mark(k){const t=document.createElement("template");t.innerHTML=`<svg viewBox="0 0 34 ${k==="lead"?35:k==="vacant"?34:42}" stroke="#fff" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">${SHAPE[k]||PLAIN}</svg>`;const e=t.content.firstChild;e.style.fill=mapColor(k);return e}
+/* 保存した内容をすぐ画面に出し、そのピンを目立たせる */
+function applyLocal(id,d){
+  const i=S.customers.findIndex(c=>c.id===id);if(i>=0)S.customers[i]={...S.customers[i],...d};
+  const c=S.customers[i];if(c&&M.filter!=="all"&&M.filter!==c.status)M.filter="all";
+  M.flash=id;render();
+}
+const quickVisit=k=>{const now=new Date().toISOString();return{at:now,end:now,by:S.me,contact:k==="ng"?"ih":null,talk:0,result:k,note:""}};
+const lastLine=c=>{const l=liveVisits(c),v=l[l.length-1],o=(c.visits||[]).slice(-1)[0];return!v&&o?`回り直し・前の周は ${o.at.slice(0,4)}年${fmtDT(o.at)} ${(SMAP[o.result]||{}).l||""}`:v?`訪問${l.length}回・前回 ${fmtDT(v.at)} ${(SMAP[v.result]||{}).l||""}`:"まだ訪問していません"};
+
+function openNewPin(ll){
+  S.inSession=false;
+  const ref=S.db.collection("customers").doc();let busy=false;
+  const name=h("input",{id:"p-name",placeholder:"空欄でも可",autocomplete:"off"}),memo=h("input",{id:"p-memo",placeholder:"例:築20年くらい、屋根色あせ",autocomplete:"off"});
+  const make=async(k,then)=>{
+    if(busy)return;busy=true;
+    const now=new Date().toISOString(),seen=k==="away"||k==="ng";
+    const d={name:name.value.trim(),ward:"",town:"",address:"",phone:"",age:null,wall:"",condition:"",nextDate:"",memo:memo.value.trim(),owner:S.me||null,...(k==="target"?{target:true}:k==="vacant"?{vacant:true}:{}),lat:ll.lat,lng:ll.lng,status:k,visits:seen?[quickVisit(k)]:[],createdAt:now,updatedAt:now,createdBy:S.me};
+    if(!await write(()=>ref.set(d))){busy=false;return}
+    if(!S.customers.some(c=>c.id===ref.id))S.customers.push({id:ref.id,...d});
+    townOf(ll).then(t=>{if(t&&(t.ward||t.town))S.db&&S.db.doc("customers/"+ref.id).update(t).catch(()=>{})});
+    applyLocal(ref.id,{});
+    if(then)openSession(ref.id);else if(k==="vacant"){openPhotos(ref.id);toast("空き家の印を付けました")}else{closeSheet();toast(k==="target"?"対象宅のピンを立てました":k==="vacant"?"空き家の印を付けました":`${SMAP[k].l}で記録しました`)}
+  };
+  sheet("この家の結果は?",null,
+    h("div",{class:"quick"},
+      h("button",{style:"background:#1f66b5",onclick:()=>make("away")},"留守",h("small",{},"1回目の訪問を記録")),
+      h("button",{style:"background:#c0392b",onclick:()=>make("ng")},"断られた",h("small",{},"対面1で記録"))),
+    h("button",{class:"btn primary",style:"width:100%;min-height:56px;font-size:17px;margin-bottom:8px",onclick:()=>make("new",true)},"話せた → 営業開始"),
+    h("button",{class:"btn",style:"width:100%;min-height:56px;font-size:17px;margin-bottom:8px;background:#F5C400;border-color:#F5C400;color:#222",onclick:()=>make("target")},"対象宅を発見(まだ訪問しない)"),
+    h("div",{class:"actions"},
+      h("button",{class:"btn",style:"min-height:48px;background:#fff;border:2px solid #D0021B;color:#D0021B",onclick:()=>make("vacant")},"空き家を発見"),
+      h("button",{class:"btn",style:"min-height:48px",onclick:()=>make("new")},"未訪問のピンだけ")),
+    h("label",{class:"f"},"表札名",name),h("label",{class:"f"},"メモ",memo),
+    h("div",{class:"note"},"名前やメモは、先に入力してから上のボタンを押してください。見込み・アポ・成約は「営業開始」から記録します。"));
+}
+
+function openPin(id,at){
+  const c=S.customers.find(x=>x.id===id);if(!c)return;
+  S.inSession=false;let busy=false;
+  const add=async(k,ex)=>{
+    if(busy)return;busy=true;
+    const cur=S.customers.find(x=>x.id===id)||c;
+    const d={visits:[...(cur.visits||[]),{...quickVisit(k),...ex}],status:ex&&ex.keep?cur.status:k,updatedAt:new Date().toISOString()};
+    if(await write(()=>S.db.doc("customers/"+id).update(d))){closeSheet();applyLocal(id,d);toast(ex&&ex.keep?"留守を記録しました":`${SMAP[k].l}で記録しました`)}else busy=false;
+  };
+  const kind=appoKind(liveVisits(c),new Date().toISOString());
+  const lead=canW()&&c.status==="lead"?[h("div",{class:"quick"},
+    h("button",{style:"background:#193278",onclick:()=>add("appo",{contact:prevContact(c)||"door",talk:3,appo:kind})},"アポになった",h("small",{},APPO.find(x=>x.k===kind).l+"で記録")),
+    h("button",{style:"background:#1f66b5",onclick:()=>add("away",{keep:true})},"留守だった",h("small",{},"見込みのまま訪問+1")))]:null;
+  const won=c.status==="won"?h("button",{class:"btn",style:"width:100%;min-height:52px;margin-bottom:8px",onclick:()=>openWon(id)},"Googleマップに登録"):null;
+  const s=SMAP[c.status]||SMAP.new,vac=c.status==="vacant",keep=vac||["lead","appo","won"].includes(c.status);
+  const setVacant=async()=>{const on=!vac,d={vacant:on,status:on?"vacant":statusFrom(liveVisits(c),{target:c.target})};if(await write(()=>S.db.doc("customers/"+id).update(d))){closeSheet();applyLocal(id,d);toast(on?"空き家にしました":"空き家の印を外しました")}};
+  const setTarget=async()=>{const on=!c.target,d={target:on,...(c.status==="new"||c.status==="target"?{status:on?"target":"new"}:{})};if(await write(()=>S.db.doc("customers/"+id).update(d))){closeSheet();applyLocal(id,d);toast(on?"対象宅にしました":"対象宅から外しました")}};
+  const beside=at&&canW()?h("button",{class:"btn",style:"width:100%;min-height:48px;margin-bottom:8px;border-style:dashed",onclick:()=>openNewPin(at)},"＋ この家ではなく、隣の家に立てる"):null;
+  sheet(dispName(c),`${s.l}${c.target&&c.status!=="target"?"(対象宅)":""}${vac&&!liveVisits(c).length?"":"・"+lastLine(c)}`,
+    beside,c.memo?h("div",{class:"block"},c.memo):null,won,...(lead||[]),
+    canW()&&!keep?h("div",{class:"quick"},
+      h("button",{style:"background:#1f66b5",onclick:()=>add("away")},"また留守"),
+      h("button",{style:"background:#c0392b",onclick:()=>add("ng")},"断られた")):null,
+    canW()&&!vac?h("button",{class:"btn primary",style:"width:100%;min-height:56px;font-size:17px;margin-bottom:8px",onclick:()=>openSession(id)},"営業開始"):null,
+    h("button",{class:"btn",style:"width:100%;min-height:48px;margin-bottom:8px",onclick:()=>openPhotos(id)},(c.photos||[]).length?`写真を見る・足す(${c.photos.length}枚)`:"写真を足す"),
+    h("div",{class:"actions"},
+      h("button",{class:"btn",style:"min-height:48px",onclick:()=>openDetail(id)},"詳しい情報・編集"),
+      canW()?h("button",{class:"btn",style:"min-height:48px",onclick:()=>{M.moving=id;closeSheet();renderMap()}},"ピンを動かす"):null,
+      canW()&&!keep?h("button",{class:"btn",style:"min-height:48px",onclick:setTarget},c.target?"対象宅から外す":"対象宅にする(黄色)"):null,
+      canW()&&(vac||!keep)?h("button",{class:"btn",style:"min-height:48px"+(vac?";grid-column:1/-1":""),onclick:setVacant},vac?"空き家の印を外す":"空き家にする"):null),
+    canW()&&liveVisits(c).length?h("button",{class:"btn danger",style:"width:100%;min-height:48px",onclick:()=>openUndo(id,c.visits[c.visits.length-1])},"↩ 直前の記録を取り消す"):null);
+}
+/* ---------- 数え方:総訪問は毎回、対面〜成約は1軒につき最初の1回だけ ---------- */
+const APPO=[{k:"now",l:"その場アポ",d:"初めて話したその場で"},{k:"later",l:"即再アポ",d:"同じ日に再訪して"},{k:"after",l:"後再アポ",d:"別の日に再訪して"}];
+const dayOf=t=>new Date(t).toDateString();
+const prevContact=c=>{const l=liveVisits(c).filter(v=>v.contact);return!l.length?null:l.some(v=>v.contact==="out")?"out":l.some(v=>v.contact==="door")?"door":null};
+/* 前に話せた訪問があるか、同じ日か別の日かで、アポの種類を決める */
+function appoKind(before,at){const met=before.filter(v=>v.contact||v.talk);return!met.length?"now":dayOf(met[met.length-1].at)===dayOf(at)?"later":"after"}
+function annotate(c){
+  let seen={},before=[],ri=0;const rs=(c.resets||[]).slice().sort();
+  return(c.visits||[]).slice().sort((a,b)=>a.at<b.at?-1:a.at>b.at?1:0).map(v=>{
+    while(ri<rs.length&&rs[ri]<=v.at){seen={};before=[];ri++}
+    const m={},had={...seen};
+    for(const x of METRICS){
+      if(x.k==="visit"){m.visit=true;continue}
+      if(!x.f(v)||had[x.k])continue;
+      if((x.k==="t1"||x.k==="t2")&&had.out||x.k==="out"&&had.t1)continue;
+      m[x.k]=seen[x.k]=true;
+    }
+    const kind=m.appo?(v.appo||appoKind(before,v.at)):null;
+    before.push(v);
+    return{...v,cid:c.id,m,kind,from:seen.out?"out":"in"};
+  });
+}
+const plusText=(c,v)=>{const a=annotate({...c,visits:[...(c.visits||[]),v]}),x=a.find(y=>y.at===v.at&&y.by===v.by);return METRICS.filter(k=>x.m[k.k]).map(k=>`${k.l}+1`).join("、")};
+const statusFrom=(vs,c)=>c&&c.vacant?"vacant":vs.reduce((s,v)=>v.keep?s:v.result,c&&c.target?"target":"new");
+/* 回り直し:c.resets に開始時刻をためる。それ以後の訪問だけが今の周 */
+const lastReset=c=>(c.resets||[]).reduce((a,b)=>b>a?b:a,"");
+const liveVisits=c=>{const t=lastReset(c);return(c.visits||[]).filter(v=>v.at>=t)};
+
+/* ---------- 写真:画像は assets、番号と種類だけを顧客データに持つ ---------- */
+const PK=[{k:"house",l:"建物"},{k:"road",l:"道路・道幅"},{k:"bad",l:"傷み"},{k:"etc",l:"その他"}],PMAX=30;
+const pkName=k=>(PK.find(x=>x.k===k)||PK[3]).l;
+const custOf=id=>S.customers.find(c=>c.id===id);
+const thumbs=c=>h("div",{class:"thumbs"},(c.photos||[]).map((p,i)=>h("button",{type:"button","aria-label":`${pkName(p.kind)}の写真を大きく見る`,onclick:()=>openPhoto(c.id,i)},photoImg(p,{alt:""}),h("span",{},pkName(p.kind)))));
+async function savePhotos(id,fn){const c=custOf(id);if(!c)return false;const photos=fn((c.photos||[]).slice());if(!await write(()=>S.db.doc("customers/"+id).update({photos,updatedAt:new Date().toISOString()})))return false;const i=S.customers.findIndex(x=>x.id===id);if(i>=0)S.customers[i]={...S.customers[i],photos};render();return true}
+async function dropPhotos(c){if(S.assets)for(const p of c.photos||[])try{await S.assets.delete(p.id)}catch(e){}}
+function openPhotos(id,kind="house"){
+  const c=custOf(id);if(!c)return;S.inSession=false;
+  const n=(c.photos||[]).length,can=canW()&&!!S.assets,st=h("div",{class:"note",role:"status",style:"font-weight:700"});let busy=false;
+  const add=async files=>{
+    if(busy||!files.length)return;const list=[...files].slice(0,PMAX-n);let ok=0,bad=0;busy=true;box.classList.add("busy");
+    for(const f of list){
+      st.textContent=`保存しています… ${ok+bad+1} / ${list.length}枚(画面を閉じないでください)`;
+      try{const r=await shrink(f,1600,.82),up=await S.assets.upload(r.blob);if(await savePhotos(id,p=>[...p,{id:up.id,kind,at:new Date().toISOString(),by:S.me}]))ok++;else{bad++;S.assets.delete(up.id).catch(()=>{})}}catch(e){bad++}
+    }
+    busy=false;toast(bad?`${ok}枚を保存、${bad}枚は保存できませんでした`:`${ok}枚を保存しました`);if(st.isConnected)openPhotos(id,kind);
+  };
+  const pick=(t,cls,attrs)=>h("label",{class:"btn "+cls},t,h("input",{type:"file",accept:"image/*",class:"vh",...attrs,onchange:e=>add(e.target.files)}));
+  const box=h("div",{},
+    h("div",{class:"note",style:"margin:0 0 6px"},"どの写真を足しますか?"),
+    h("div",{class:"chips",style:"flex-wrap:wrap;margin-bottom:10px"},PK.map(x=>h("button",{class:"chip",style:"min-height:42px","aria-pressed":String(x.k===kind),onclick:()=>openPhotos(id,x.k)},x.l))),
+    h("div",{class:"actions"},pick("カメラで撮る","primary",{id:"ph-cam",capture:"environment"}),pick("アルバムから選ぶ","",{id:"ph-alb",multiple:true})));
+  sheet("写真",`${dispName(c)}・${n}枚`,
+    !can?h("div",{class:"note"},"写真を足すには、編集できるアカウントでサインインしてください。"):n>=PMAX?h("div",{class:"note"},`1軒に付けられるのは${PMAX}枚までです。`):box,
+    st,n?thumbs(c):h("div",{class:"empty",style:"padding:18px"},"まだ写真がありません"),
+    h("button",{class:"btn",style:"width:100%;min-height:48px;margin-top:12px",onclick:()=>{closeSheet();toast(n?"写真は保存済みです":"写真はあとからでも足せます")}},"閉じる"));
+}
+function openPhoto(id,i){
+  const c=custOf(id),ps=c&&c.photos||[];if(!ps.length){if(c)openPhotos(id);return}
+  i=(i+ps.length)%ps.length;const p=ps[i];let sure=false;
+  const del=h("button",{class:"btn danger",style:"min-height:48px",onclick:async()=>{
+    if(!sure){sure=true;del.textContent="本当に削除する";return}
+    if(await savePhotos(id,l=>l.filter(x=>x.id!==p.id))){try{if(S.assets)await S.assets.delete(p.id)}catch(e){}toast("写真を削除しました");openPhotos(id)}}},"この写真を削除");
+  sheet(pkName(p.kind),`${i+1} / ${ps.length}枚・${fmtDT(p.at)}`,
+    photoImg(p,{class:"bigphoto",alt:pkName(p.kind)+"の写真"}),
+    ps.length>1?h("div",{class:"actions"},h("button",{class:"btn",style:"min-height:48px",onclick:()=>openPhoto(id,i-1)},"← 前"),h("button",{class:"btn",style:"min-height:48px",onclick:()=>openPhoto(id,i+1)},"次 →")):null,
+    canW()?h("div",{class:"chips",style:"flex-wrap:wrap;margin-bottom:12px"},PK.map(x=>h("button",{class:"chip",style:"min-height:42px","aria-pressed":String(x.k===p.kind),onclick:async()=>{if(await savePhotos(id,l=>l.map(y=>y.id===p.id?{...y,kind:x.k}:y)))openPhoto(id,i)}},x.l))):null,
+    h("div",{class:"actions"},h("button",{class:"btn",style:"min-height:48px",onclick:()=>openPhotos(id)},"一覧に戻る"),canW()?del:null));
+}
+
+/* 成約 → 住所 → Googleマップ */
+function openWon(id,edit){
+  const c=S.customers.find(x=>x.id===id);if(!c)return;
+  S.inSession=false;
+  if((hasPos(c)||c.address&&c.ward)&&!edit){
+    const full=fullAddr(c);
+    sheet("Googleマップに登録",dispName(c),
+      h("div",{class:"block"},h("div",{style:"user-select:text;-webkit-user-select:text;font-weight:700"},full)),
+      h("a",{class:"btn primary",style:"width:100%;min-height:56px;font-size:17px;margin-bottom:12px",href:mapsSearch(c),target:"_blank",rel:"noopener"},"Googleマップで開く"),
+      h("ol",{class:"how"},h("li",{},"開いた場所が正しい家か確認する"),h("li",{},"「保存」を押し、「成約」リストを選ぶ"),h("li",{},"リストがなければ「新しいリスト」で作る(初回だけ)")),
+      h("div",{class:"actions"},
+        canW()?h("button",{class:"btn",style:"min-height:48px",onclick:()=>openWon(id,true)},"住所を直す"):null,
+        h("button",{class:"btn",style:"min-height:48px",onclick:closeSheet},"閉じる")));
+    return;
+  }
+  if(!canW()){toast("住所がまだ入っていません");return}
+  const ward=wardSelect(c.ward||""),addr=h("input",{id:"w-addr",value:c.address||c.town||"",placeholder:"例:香椎駅前3-2-1",autocomplete:"off"});
+  sheet(edit?"住所を直す":"成約おめでとうございます",dispName(c),
+    h("form",{onsubmit:async e=>{
+      e.preventDefault();const d={ward:ward.value,address:addr.value.trim(),updatedAt:new Date().toISOString()};
+      if(!d.ward||!d.address){toast("区と住所を入力してください");return}
+      if(await write(()=>S.db.doc("customers/"+id).update(d))){const i=S.customers.findIndex(x=>x.id===id);if(i>=0)S.customers[i]={...S.customers[i],...d};openWon(id)}
+    }},
+      h("label",{class:"f"},"区",ward),h("label",{class:"f"},"町名・番地(福岡市○○区 の後ろ)",addr),
+      h("button",{class:"btn primary",type:"submit",style:"width:100%;min-height:52px;margin-bottom:8px"},"保存してGoogleマップへ進む"),
+      h("button",{class:"btn",type:"button",style:"width:100%;min-height:48px",onclick:closeSheet},"あとで入れる")),
+    h("div",{class:"note"},"成約の記録は保存済みです。あとで入れるときは、この家のピンを押してください。"));
+}
+
+/* 直前の記録の取り消し */
+const vTime=v=>v.end||v.at||"";
+function myLast(){let b=null;for(const c of S.customers)for(const v of liveVisits(c))if(v.by===S.me&&(!b||vTime(v)>vTime(b.v)))b={c,v};return b}
+function openUndo(id,v){
+  const c=S.customers.find(x=>x.id===id);if(!c)return;
+  S.inSession=false;let busy=false;
+  const same=x=>x.at===v.at&&x.by===v.by,left=liveVisits(c).filter(x=>!same(x)).length,older=(c.visits||[]).length>liveVisits(c).length;
+  const run=async drop=>{
+    if(busy)return;busy=true;
+    const cur=S.customers.find(x=>x.id===id);if(!cur){closeSheet();return}
+    const visits=(cur.visits||[]).filter(x=>!same(x));
+    const ok=await write(()=>drop&&!visits.length?S.db.doc("customers/"+id).delete():S.db.doc("customers/"+id).update({visits,status:statusFrom(liveVisits({...cur,visits}),cur),updatedAt:new Date().toISOString()}));
+    if(ok){if(drop&&!visits.length)dropPhotos(cur);closeSheet();toast("記録を取り消しました")}else busy=false;
+  };
+  const red="width:100%;min-height:52px;margin-bottom:8px;background:var(--s-ng);border-color:var(--s-ng);color:#fff";
+  sheet("この記録を取り消しますか?",`${c.ward||""}${c.town||""}`||null,
+    h("div",{class:"block"},h("b",{},dispName(c)),h("div",{},`${fmtDT(v.at)} ${(SMAP[v.result]||{}).l||""}`),v.note?h("div",{},v.note):null),
+    h("p",{class:"note"},left?`訪問数が1件減り、この家は1つ前の結果に戻ります(残り${left}件)。`:older?"訪問数が1件減ります。":"訪問数が1件減ります。この家の記録はこの1件だけです。"+((c.photos||[]).length?`ピンも消すと、写真${c.photos.length}枚も消えます。`:""),c.nextDate?`次回訪問日(${fmtDate(c.nextDate)})はそのまま残ります。`:""),
+    left||older?h("button",{class:"btn",style:red,onclick:()=>run(false)},"取り消す")
+      :[h("button",{class:"btn",style:red,onclick:()=>run(true)},"取り消してピンも消す"),h("button",{class:"btn",style:"width:100%;min-height:48px;margin-bottom:8px",onclick:()=>run(false)},"記録だけ取り消す(ピンは残す)")],
+    h("button",{class:"btn",style:"width:100%;min-height:48px",onclick:closeSheet},"やめる"));
+}
+async function shrink(file,max=3000,q=.9){
+  const url=URL.createObjectURL(file);
+  try{
+    const i=new Image();await new Promise((ok,ng)=>{i.onload=ok;i.onerror=ng;i.src=url});
+    const k=Math.min(1,max/Math.max(i.naturalWidth,i.naturalHeight)),w=Math.round(i.naturalWidth*k),hh=Math.round(i.naturalHeight*k);
+    const c=document.createElement("canvas");c.width=w;c.height=hh;const g=c.getContext("2d");g.fillStyle="#fff";g.fillRect(0,0,w,hh);g.drawImage(i,0,0,w,hh);
+    const blob=await new Promise(r=>c.toBlob(r,"image/jpeg",q));if(!blob)throw 0;
+    return{blob,w,h:hh};
+  }finally{URL.revokeObjectURL(url)}
+}
+const wardSelect=v=>h("select",{id:"a-ward"},h("option",{value:""},"選択してください"),WARDS.map(w=>h("option",{value:w,selected:v===w},w)));
+
+/* どこまでも動く地図。国土地理院の地図を表示のたびに読み込み、ピンは緯度・経度で持つ */
+const LAYERS={std:{l:"地図",u:"std",e:"png",max:18},photo:{l:"航空写真",u:"seamlessphoto",e:"jpg",max:18}};
+const M={z:16,cx:0,cy:0,layer:"std",box:null,ptr:new Map(),moved:false,filter:"all",moving:null,list:[],tiles:new Map(),gps:null};
+const W=z=>256*2**z,rad=Math.PI/180;
+/* 0〜1の世界座標(メルカトル)と緯度経度の行き来 */
+const toXY=(lat,lng)=>{const s=Math.min(.9999,Math.max(-.9999,Math.sin(lat*rad)));return{x:lng/360+.5,y:.5-Math.log((1+s)/(1-s))/(4*Math.PI)}};
+const toLL=(x,y)=>({lat:Math.atan(Math.sinh(Math.PI*(1-2*y)))/rad,lng:(x-.5)*360});
+const hasPos=c=>typeof c.lat==="number"&&typeof c.lng==="number";
+{let v=null;try{v=JSON.parse(LS.get("vh-view"))}catch(e){}const ok=v&&[v.lat,v.lng,v.z].every(Number.isFinite),p=toXY(ok?v.lat:33.5902,ok?v.lng:130.4017);M.cx=p.x;M.cy=p.y;M.z=ok?Math.min(20,Math.max(5,v.z)):15;if(v&&LAYERS[v.layer])M.layer=v.layer}
+let viewT=0;const saveView=()=>{clearTimeout(viewT);viewT=setTimeout(()=>{const p=toLL(M.cx,M.cy);LS.set("vh-view",JSON.stringify({...p,z:M.z,layer:M.layer}))},400)};
+const size=()=>({w:M.box.clientWidth,h:M.box.clientHeight});
+const pos=(x,y)=>{const s=size(),k=W(M.z);return{x:(x-M.cx)*k+s.w/2,y:(y-M.cy)*k+s.h/2}};
+const unpos=(px,py)=>{const s=size(),k=W(M.z);return{x:M.cx+(px-s.w/2)/k,y:M.cy+(py-s.h/2)/k}};
+const inView=c=>{const q=toXY(c.lat,c.lng),p=pos(q.x,q.y),s=size();return p.x>-40&&p.y>-40&&p.x<s.w+40&&p.y<s.h+60};
+const pinsHere=()=>M.box&&M.box.clientWidth?S.customers.filter(c=>hasPos(c)&&inView(c)):[];
+
+function renderMap(){
+  const v=$("mapView");if(!M.box)buildBox();
+  if(M.box.parentNode!==v)v.replaceChildren(h("div",{id:"m-count"}),h("div",{id:"m-legend"}),M.box,h("div",{class:"note"},"家をタップするとピンが立ちます。数字はその家の訪問回数、黄色いふちは対象宅、赤い点は再訪日が来た家です。家を選びやすいよう、ピンを立てるときは大きく拡大してください。"));
+  M.banner.hidden=!M.moving;M.undo.hidden=!!M.moving||!myLast();M.wait.hidden=!!S.loaded;M.wait.textContent=S.net===false?"通信できません":"読み込んでいます…";
+  applyView();
+}
+function counts(){
+  const day=new Date().toDateString(),sum=l=>l.reduce((n,c)=>n+(c.visits||[]).length,0),td=f=>S.customers.reduce((n,c)=>n+(c.visits||[]).filter(v=>f(v)&&new Date(v.at).toDateString()===day).length,0);
+  const here=pinsHere(),team=C.members.length>1,box=(cls,l,n)=>h("div",{class:cls},h("span",{},l),h("b",{},n),h("span",{},"件"));
+  $("m-count").replaceChildren(h("div",{class:"vcount"},box("main",team?"自分の今日の訪問":"今日の訪問",td(v=>v.by===S.me)),team?box("","全員の今日",td(()=>true)):box("","この画面の累計",sum(here)),box("","全体の累計",sum(S.customers))));
+  const old=document.querySelector("#m-legend .legend"),sl=old?old.scrollLeft:0;
+  const leg=h("div",{class:"chips legend"},h("button",{class:"chip","aria-pressed":String(M.filter==="all"),onclick:()=>{M.filter="all";applyView()}},`画面内 ${here.length}軒`),
+    STATUS.map(s=>h("button",{class:"chip","aria-pressed":String(M.filter===s.k),onclick:()=>{M.filter=M.filter===s.k?"all":s.k;applyView()}},mark(s.k),`${s.l} ${here.filter(c=>c.status===s.k).length}`)));
+  $("m-legend").replaceChildren(leg);leg.scrollLeft=sl;
+}
+let cntT=0;const countsSoon=()=>{clearTimeout(cntT);cntT=setTimeout(()=>{if(S.tab==="map"&&$("m-count"))counts()},120)};
+
+function buildBox(){
+  M.tl=h("div",{class:"tiles"});M.pins=h("div",{class:"pinlayer"});M.dot=h("div",{class:"gps",hidden:true},h("i"),h("b"));
+  M.banner=h("div",{class:"moving",hidden:true},"正しい位置をタップ",h("button",{onclick:()=>{M.moving=null;renderMap()}},"やめる"));
+  M.undo=h("div",{class:"zoom undo",hidden:true},h("button",{onclick:()=>{const l=myLast();if(l)openUndo(l.c.id,l.v)}},"↩ 直前を取り消す"));
+  M.wait=h("div",{class:"wait",role:"status"},"読み込んでいます…");
+  const q=h("input",{id:"m-q",type:"search",enterkeyhint:"search",placeholder:"住所・町名で移動","aria-label":"住所・町名で移動"});
+  M.lb=h("button",{onclick:()=>{M.layer=M.layer==="std"?"photo":"std";clearTiles();applyView()}});
+  M.box=h("div",{class:"mapbox"},M.tl,M.dot,M.pins,M.banner,M.wait,
+    h("form",{class:"msearch",onsubmit:e=>{e.preventDefault();q.blur();goPlace(q.value.trim())}},q),
+    M.undo,h("div",{class:"zoom"},M.lb,h("button",{onclick:locate,"aria-label":"現在地へ"},"現在地"),h("button",{"aria-label":"拡大",onclick:()=>zoomMid(1)},"＋"),h("button",{"aria-label":"縮小",onclick:()=>zoomMid(-1)},"−")),
+    h("a",{class:"credit",href:"https://maps.gsi.go.jp/development/ichiran.html",target:"_blank",rel:"noopener"},"地理院タイル"));
+  const b=M.box,ui=e=>e.target.closest(".zoom,.moving,.msearch,.credit");
+  M.at=e=>{const r=b.getBoundingClientRect();return{x:e.clientX-r.left-b.clientLeft,y:e.clientY-r.top-b.clientTop}};
+  b.addEventListener("pointerdown",e=>{if(ui(e))return;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(!M.ptr.size)M.moved=false;M.ptr.set(e.pointerId,{...M.at(e),sx:e.clientX,sy:e.clientY});if(M.ptr.size>1)M.moved=true});
+  b.addEventListener("wheel",e=>{e.preventDefault();const p=M.at(e);zoomAt(p.x,p.y,-e.deltaY*.003)},{passive:false});
+  b.addEventListener("click",e=>{
+    if(ui(e))return;const pin=e.detail===0?e.target.closest(".pin"):nearPin(e);
+    if(M.moved&&e.detail!==0)return;
+    const p=M.at(e),w=unpos(p.x,p.y),ll=toLL(w.x,w.y);
+    if(pin&&!M.moving){openPin(pin.dataset.id,e.detail!==0?ll:null);return}
+    if(!S.db||!S.loaded){toast("読み込みが終わってから押してください");return}
+    if(M.moving){movePin(M.moving,ll);return}
+    if(M.z<16.5){zoomAt(p.x,p.y,17.5-M.z);toast("拡大しました。家をもう一度タップしてください");return}
+    openNewPin(ll);
+  });
+}
+addEventListener("pointermove",e=>{
+  const p=M.ptr.get(e.pointerId);if(!p||!M.box)return;const n=M.at(e);
+  if(M.ptr.size===1){if(!M.moved&&Math.hypot(e.clientX-p.sx,e.clientY-p.sy)<8)return;M.moved=true;const k=W(M.z);M.cx-=(n.x-p.x)/k;M.cy-=(n.y-p.y)/k;applySoon()}
+  else if(M.ptr.size===2){const o=[...M.ptr].find(([k])=>k!==e.pointerId)[1],d0=Math.hypot(p.x-o.x,p.y-o.y)||1,d1=Math.hypot(n.x-o.x,n.y-o.y)||1,k=W(M.z);M.cx-=(n.x-p.x)/2/k;M.cy-=(n.y-p.y)/2/k;zoomAt((n.x+o.x)/2,(n.y+o.y)/2,Math.log2(d1/d0),true)}
+  p.x=n.x;p.y=n.y;
+});
+for(const t of["pointerup","pointercancel"])addEventListener(t,e=>M.ptr.delete(e.pointerId));
+addEventListener("resize",()=>{if(M.box&&M.box.isConnected)applySoon()});
+/* 押した位置にいちばん近いピン。ピンの絵の上だけが対象(小さいピンは半径10pxまで) */
+function nearPin(e){let b=null,m=1;for(const p of M.list){const r=p.el.getBoundingClientRect(),d=Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2)/Math.max(10,r.width/2+1);if(d<=m){m=d;b=p.el}}return b}
+function zoomAt(px,py,dz,soon){const w=unpos(px,py),s=size();M.z=Math.min(20,Math.max(5,M.z+dz));const k=W(M.z);M.cx=w.x-(px-s.w/2)/k;M.cy=w.y-(py-s.h/2)/k;soon?applySoon():applyView()}
+function zoomMid(dz){const s=size();zoomAt(s.w/2,s.h/2,dz)}
+let raf=0;const applySoon=()=>{if(!raf)raf=requestAnimationFrame(()=>{raf=0;applyView(true)})};
+let full=0;
+function applyView(quick){
+  if(!M.box||!M.box.clientWidth)return;
+  M.cx=Math.min(1,Math.max(0,M.cx));M.cy=Math.min(.95,Math.max(.05,M.cy));
+  M.lb.textContent=M.layer==="std"?"航空写真":"地図";drawTiles();clearTimeout(full);if(quick===true){for(const p of M.list){const q=pos(p.x,p.y);p.el.style.transform=`translate(${q.x}px,${q.y}px)`}full=setTimeout(()=>applyView(),140)}else drawPins();drawGps();countsSoon();saveView();
+}
+function clearTiles(){for(const t of M.tiles.values())t.el.remove();M.tiles.clear()}
+function drawTiles(){
+  const L=LAYERS[M.layer],s=size(),tz=Math.min(L.max,Math.max(5,Math.round(M.z))),n=2**tz,sc=W(M.z)/W(tz)*256,a=unpos(0,0),b=unpos(s.w,s.h),need=new Set();
+  for(let x=Math.floor(a.x*n);x<=Math.floor(b.x*n);x++)for(let y=Math.floor(a.y*n);y<=Math.floor(b.y*n);y++){
+    if(x<0||y<0||x>=n||y>=n)continue;const k=`${tz}/${x}/${y}`;need.add(k);
+    if(!M.tiles.has(k)){const el=h("img",{alt:"",draggable:"false",decoding:"async"});const t={el,z:tz,x,y,ok:false};el.addEventListener("load",()=>{t.ok=true;el.classList.add("on");if(M.tiles.has(k))applySoon()});el.addEventListener("error",()=>{t.bad=Date.now()});el.src=`https://cyberjapandata.gsi.go.jp/xyz/${L.u}/${k}.${L.e}`;M.tl.append(el);M.tiles.set(k,t)}
+  }
+  let all=true;for(const k of need)if(!M.tiles.get(k).ok&&!M.tiles.get(k).bad)all=false;
+  for(const[k,t]of M.tiles){
+    /* 新しい段の絵がそろうまでは、前の段の絵を下に残しておく */
+    if(!need.has(k)&&(all||t.z===tz||!t.ok)){t.el.remove();M.tiles.delete(k);continue}
+    if(t.bad&&Date.now()-t.bad>4000&&need.has(k)){t.bad=0;t.el.src=t.el.src.split("?")[0]+"?r="+Date.now()}
+    const m=W(M.z)/2**t.z,p=pos(t.x/2**t.z,t.y/2**t.z);t.el.style.cssText=`transform:translate(${p.x}px,${p.y}px);width:${m+.6}px;height:${m+.6}px;z-index:${t.z===tz?2:1}`;
+  }
+}
+function drawPins(){
+  const far=M.z<15.5;M.pins.classList.toggle("far",far);
+  M.list=pinsHere().filter(c=>M.filter==="all"||c.status===M.filter).sort((p,q)=>q.lat-p.lat).map(c=>{
+    const n=liveVisits(c).length,s=SMAP[c.status]||SMAP.new,due=c.nextDate&&c.nextDate<=today()&&c.status!=="won"&&c.status!=="ng",w=toXY(c.lat,c.lng),p=pos(w.x,w.y);
+    const b=h("button",{class:"pin"+(due?" due":"")+(M.flash===c.id?" flash":"")+" "+c.status+(c.target&&c.status!=="target"?" tg":""),"data-id":c.id,"aria-label":`${dispName(c)} ${s.l} 訪問${n}回`,style:`transform:translate(${p.x}px,${p.y}px)`});
+    if(far)b.style.setProperty("--c",mapColor(c.status));else{b.append(mark(c.status));if(n)b.append(h("b",{},n))}
+    return{el:b,x:w.x,y:w.y};
+  });
+  M.pins.replaceChildren(...M.list.map(p=>p.el));
+}
+
+/* ---------- 現在地 ---------- */
+let watch=null,follow=false;
+function drawGps(){if(!M.gps){M.dot.hidden=true;return}const w=toXY(M.gps.lat,M.gps.lng),p=pos(w.x,w.y),r=M.gps.acc/(40075016.7*Math.cos(M.gps.lat*rad))*W(M.z);M.dot.hidden=false;M.dot.style.transform=`translate(${p.x}px,${p.y}px)`;const i=M.dot.firstChild;i.style.width=i.style.height=Math.min(1500,r*2)+"px"}
+function goTo(lat,lng,z){const p=toXY(lat,lng);M.cx=p.x;M.cy=p.y;if(z)M.z=z;applyView()}
+function locate(){
+  if(!navigator.geolocation){toast("この端末では現在地を使えません");return}
+  follow=true;if(M.gps&&Date.now()-M.gps.t<30000){follow=false;goTo(M.gps.lat,M.gps.lng,Math.max(M.z,17.5));return}
+  toast("現在地を調べています…");if(watch!=null)navigator.geolocation.clearWatch(watch);
+  watch=navigator.geolocation.watchPosition(g=>{M.gps={lat:g.coords.latitude,lng:g.coords.longitude,acc:g.coords.accuracy||30,t:Date.now()};if(follow){follow=false;goTo(M.gps.lat,M.gps.lng,Math.max(M.z,17.5))}else if(M.box&&M.box.clientWidth)drawGps()},
+    e=>{if(follow){follow=false;toast(e.code===1?"現在地の使用を許可してください(ブラウザの設定)":"現在地が分かりませんでした")}},{enableHighAccuracy:true,maximumAge:5000,timeout:20000});
+}
+
+/* ---------- 住所 ---------- */
+const CITY={40131:"東区",40132:"博多区",40133:"中央区",40134:"南区",40135:"西区",40136:"城南区",40137:"早良区"};
+async function geo(u){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);try{const r=await fetch(u,{signal:c.signal});return r.ok?await r.json():null}catch(e){return null}finally{clearTimeout(t)}}
+async function townOf(ll){const j=await geo(`https://mreversegeocoder.gsi.go.jp/reverse-geocoder/LonLatToAddress?lat=${ll.lat.toFixed(6)}&lon=${ll.lng.toFixed(6)}`),r=j&&j.results;return r?{ward:CITY[+r.muniCd]||"",town:r.lv01Nm&&r.lv01Nm!=="−"?String(r.lv01Nm).slice(0,40):""}:null}
+async function findPlace(q){const j=await geo("https://msearch.gsi.go.jp/address-search/AddressSearch?q="+encodeURIComponent(q)),l=Array.isArray(j)?j.filter(x=>x&&x.geometry&&Array.isArray(x.geometry.coordinates)):[];const f=l.find(x=>/福岡県/.test(x.properties&&x.properties.title||""))||l[0];return f?{lng:+f.geometry.coordinates[0],lat:+f.geometry.coordinates[1],title:String(f.properties&&f.properties.title||"")}:null}
+async function goPlace(q){if(!q)return;const p=await findPlace(/[都道府県市]/.test(q)?q:"福岡市"+q)||await findPlace(q);if(!p||!Number.isFinite(p.lat)){toast("見つかりませんでした。町名で試してください");return}goTo(p.lat,p.lng,17);toast(p.title)}
+
+async function movePin(id,ll){M.moving=null;const t=await townOf(ll);if(await write(()=>S.db.doc("customers/"+id).update({lat:ll.lat,lng:ll.lng,...(t?{town:t.town}:{})})))toast("ピンを動かしました");renderMap()}
+function showOnMap(c){closeSheet();S.tab="map";M.filter="all";M.flash=c.id;render();requestAnimationFrame(()=>goTo(c.lat,c.lng,18.5))}
+
+/* ---------- 回り直し ---------- */
+const lastAt=c=>{const v=liveVisits(c);return v.length?v[v.length-1].at:c.createdAt||""};
+async function eachWrite(list,btn,fn){let n=0;for(const c0 of list){const c=custOf(c0.id);if(!c)continue;btn.textContent=`${n+1} / ${list.length} 軒…`;const d=fn(c);if(!await write(()=>S.db.doc("customers/"+c.id).update(d)))return n;n++}return n}
+function openRound(){
+  S.inSession=false;const here=S.tab==="map"?pinsHere():S.customers,ng=here.filter(c=>c.status==="ng"),d=new Date();d.setMonth(d.getMonth()-6);
+  const old=ng.filter(c=>lastAt(c)<d.toISOString()),wait=c=>!liveVisits(c).length&&(c.status==="new"||c.status==="target"),batch=here.reduce((t,c)=>wait(c)&&lastReset(c)>t?lastReset(c):t,""),back=batch?S.customers.filter(c=>lastReset(c)===batch&&wait(c)):[];
+  const go=async(list,b)=>{if(S.busy)return;S.busy=true;const t=new Date().toISOString(),n=await eachWrite(list,b,c=>({resets:[...(c.resets||[]),t],status:c.target?"target":"new",nextDate:""}));S.busy=false;closeSheet();M.filter="all";render();toast(`${n}軒を回り直しにしました`)};
+  const undo=async b=>{if(S.busy)return;S.busy=true;const n=await eachWrite(back,b,c=>({resets:(c.resets||[]).filter(x=>x!==batch),status:"ng"}));S.busy=false;closeSheet();render();toast(`${n}軒を断られたに戻しました`)};
+  const btn=(t,list,cls)=>h("button",{class:"btn wide "+cls,style:list.length?"":"opacity:.45",disabled:!list.length,onclick:e=>go(list,e.currentTarget)},t);
+  sheet("断られた家を回り直しにする",S.tab==="map"?"今、地図の画面に見えている家が対象です":"すべての家が対象です",
+    h("ul",{class:"how"},h("li",{},"赤いピンが、まだ行っていない状態に戻ります"),h("li",{},"対象宅・留守・見込み・アポ・成約・空き家はそのまま残ります"),h("li",{},"前の周の記録と集計は消えません。次に行くと、新しい周として対面1から数えます")),
+    btn(`最後の訪問から半年たった家だけ(${old.length}軒)`,old,"primary"),btn(`見えている赤いピンを全部(${ng.length}軒)`,ng,""),
+    back.length?h("button",{class:"btn wide danger",onclick:e=>undo(e.currentTarget)},`↩ 直前の回り直しを元に戻す(${back.length}軒)`):null,
+    h("button",{class:"btn wide",onclick:closeSheet},"やめる"));
+}
+
+if(LS.get("vh-mode")==="dark")toggleMode();
+render();boot();
+</script></body></html>
