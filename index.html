@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-5YSEt9UYNJORFYxD3MXxg0vBiD/1e6MgEburKLCP1bY='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp https://*.supabase.co; connect-src 'self' https://cyberjapandata.gsi.go.jp https://*.supabase.co https://mreversegeocoder.gsi.go.jp https://msearch.gsi.go.jp; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-zd2/SVH54UCLWYDi1b3h3GCpoSv0c1S2AFoFlDkW6Lo='; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://cyberjapandata.gsi.go.jp https://*.supabase.co; connect-src 'self' https://cyberjapandata.gsi.go.jp https://*.supabase.co https://mreversegeocoder.gsi.go.jp https://msearch.gsi.go.jp; manifest-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="color-scheme" content="only light"><meta name="robots" content="noindex"><meta name="referrer" content="strict-origin">
 <meta name="apple-mobile-web-app-title" content="VHマップ"><meta name="mobile-web-app-capable" content="yes">
@@ -208,6 +208,9 @@ label.f input,label.f select,label.f textarea{padding:10px;border:1px solid var(
 .newver{position:fixed;left:50%;transform:translateX(-50%);top:calc(112px + env(safe-area-inset-top));z-index:25;border:0;border-radius:99px;background:#193278;color:#fff;font:inherit;font-size:15px;font-weight:700;padding:13px 20px;box-shadow:0 4px 16px rgba(0,0,0,.35);white-space:nowrap;cursor:pointer}
 .roads{position:absolute;inset:0;width:100%;height:100%;z-index:0;opacity:.5;pointer-events:none}.rdb[aria-pressed="true"]{background:#F2FF2E;color:#222;border-color:#B9C400}
 .rhint{position:absolute;left:50%;transform:translateX(-50%);bottom:86px;z-index:4;background:rgba(20,26,24,.78);color:#fff;border-radius:99px;padding:7px 14px;font-size:13px;white-space:nowrap;pointer-events:none}@media(max-width:480px){.rhint{left:10px;transform:none;font-size:12px;padding:7px 11px}}
+.parks{position:absolute;inset:0;z-index:1;pointer-events:none}.park{position:absolute;left:0;top:0;width:24px;height:24px;margin:-12px 0 0 -12px;padding:0;border:2px solid #fff;border-radius:6px;background:#0b57d0;color:#fff;font:900 15px/1 Arial,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.55)}.park.mine{background:#00796b}
+.farp .park{width:9px;height:9px;margin:-5px 0 0 -5px;border-width:1px;border-radius:2px;box-shadow:none}.zoom:not(.undo) .pkb{font-size:22px!important;font-weight:900;color:#0b57d0}.zoom:not(.undo) .pkb[aria-pressed="true"]{background:#0b57d0;color:#fff}.zoom:not(.undo) .pkb+button{font-size:13px}.credit a{color:inherit}
+@media(max-height:780px){.mapbox:not(.big) .zoom:has(.pkb){gap:4px}.mapbox:not(.big) .zoom:has(.pkb) button{height:40px;min-height:40px}}
 </style></head><body>
 <header>
   <div class="wrap">
@@ -248,7 +251,7 @@ label.f input,label.f select,label.f textarea{padding:10px;border:1px solid var(
 
 <div id="gate"></div>
 <script>"use strict";
-const VERSION="3fddd5096772";
+const VERSION="56321ce91616";
 const WARDS=["東区","博多区","中央区","南区","城南区","早良区","西区"];
 const STATUS=[
   {k:"new",l:"未訪問",c:"--s-new"},{k:"target",l:"対象宅",c:"--s-target",x:";color:#222"},{k:"away",l:"留守",c:"--s-away"},{k:"ng",l:"断られた",c:"--s-ng"},
@@ -606,7 +609,7 @@ function signOut(quiet){const at=C.ses&&C.ses.at;if(at&&!quiet)raw("/auth/v1/log
 /* ---------- 訪問先 ---------- */
 const vKey=v=>v.at+"|"+v.by;
 function take(r){if(r.deleted)C.rows.delete(r.id);else C.rows.set(r.id,r.data)}
-const emit=()=>{S.customers=[...C.rows].map(([id,d])=>({id,visits:[],...d}));render()};
+const emit=()=>{const all=[...C.rows].map(([id,d])=>({id,visits:[],...d}));S.customers=all.filter(c=>!c.parking);S.parks=all.filter(c=>c.parking&&hasPos(c));render()};
 async function pull(){
   if(!C.ses||C.pulling)return;C.pulling=true;
   try{
@@ -770,6 +773,7 @@ function openNewPin(ll){
     h("div",{class:"actions"},
       h("button",{class:"btn",style:"min-height:48px;background:#fff;border:2px solid #D0021B;color:#D0021B",onclick:()=>make("vacant")},"空き家を発見"),
       h("button",{class:"btn",style:"min-height:48px",onclick:()=>make("new")},"未訪問のピンだけ")),
+    h("button",{class:"btn",style:"width:100%;min-height:48px;margin-bottom:8px;color:#0b57d0",onclick:async()=>{if(busy)return;busy=true;if(!await addPark(ll,name.value.trim(),memo.value.trim()))busy=false}},"P コインパーキングを登録"),
     h("label",{class:"f"},"表札名",name),h("label",{class:"f"},"メモ",memo),
     h("div",{class:"note"},"名前やメモは、先に入力してから上のボタンを押してください。見込み・アポ・成約は「営業開始」から記録します。"));
 }
@@ -938,6 +942,52 @@ async function shrink(file,max=3000,q=.9){
 }
 const wardSelect=v=>h("select",{id:"a-ward"},h("option",{value:""},"選択してください"),WARDS.map(w=>h("option",{value:w,selected:v===w},w)));
 
+/* ---------- コインパーキング ---------- */
+const PKG={on:LS.get("vh-park")!=="0",list:null,els:[]};
+async function loadParks(){
+  if(PKG.list||PKG.busy)return;PKG.busy=true;
+  try{const r=await fetch("parking.json");if(!r.ok)throw 0;PKG.list=(await r.json()).p.map(([lat,lng,name,cap])=>({lat,lng,name,cap}));drawParks()}catch(e){setTimeout(()=>{PKG.busy=false},15000);return}
+  PKG.busy=false;
+}
+function drawParks(quick){
+  M.pb.setAttribute("aria-pressed",PKG.on);M.parks.hidden=!PKG.on;if(!PKG.on){PKG.els=[];M.parks.replaceChildren();return}
+  if(quick===true){for(const p of PKG.els){const q=pos(p.x,p.y);p.el.style.transform=`translate(${q.x}px,${q.y}px)`}return}
+  loadParks();const s=size(),far=M.z<14;M.parks.classList.toggle("farp",far);
+  PKG.els=[...(S.parks||[]),...(PKG.list||[])].map(d=>{const w=d.w||(d.w=toXY(d.lat,d.lng)),q=pos(w.x,w.y);if(q.x<-60||q.y<-60||q.x>s.w+60||q.y>s.h+60)return null;
+    return{d,x:w.x,y:w.y,el:h("button",{class:"park"+(d.id?" mine":""),"aria-label":"コインパーキング "+(d.name||""),style:`transform:translate(${q.x}px,${q.y}px)`},far?null:"P")}}).filter(Boolean);
+  M.parks.replaceChildren(...PKG.els.map(p=>p.el));
+}
+/* 押した位置にあるP。引いた地図の点は小さいので対象にしない */
+function nearPark(e){
+  if(!PKG.on||M.z<14)return null;
+  if(e.detail===0){const p=PKG.els.find(p=>p.el===e.target);return p?p.d:null}
+  let b=null,m=15;for(const p of PKG.els){const r=p.el.getBoundingClientRect(),d=Math.hypot(e.clientX-r.left-r.width/2,e.clientY-r.top-r.height/2);if(d<=m){m=d;b=p.d}}return b;
+}
+const gmPark=(lat,lng)=>"https://www.google.com/maps/search/"+encodeURIComponent("コインパーキング")+`/@${lat.toFixed(6)},${lng.toFixed(6)},17z`;
+function openPark(d){
+  S.inSession=false;const ll=d.lat.toFixed(6)+","+d.lng.toFixed(6);
+  const del=async()=>{if(!await write(()=>S.db.doc("customers/"+d.id).delete()))return;closeSheet();toast("コインパーキングを消しました")};
+  sheet(d.name||"コインパーキング",[d.cap?`約${d.cap}台`:null,d.id?"自分たちで登録":"地図データから"].filter(Boolean).join("・"),
+    d.memo?h("p",{style:"white-space:pre-wrap;margin:0 0 12px"},d.memo):null,
+    h("a",{class:"btn primary wide",style:"display:grid;place-items:center",href:"https://www.google.com/maps/dir/?api=1&travelmode=driving&destination="+encodeURIComponent(ll),target:"_blank",rel:"noopener"},"ここへナビ"),
+    h("a",{class:"btn wide",style:"display:grid;place-items:center",href:gmPark(d.lat,d.lng),target:"_blank",rel:"noopener"},"Googleマップで料金を見る"),
+    h("div",{class:"note"},"料金・空き・今もあるかは、現地の看板で確かめてください。"),
+    d.id?h("button",{class:"link",onclick:e=>{const b=e.currentTarget;if(b.dataset.ok)del();else{b.dataset.ok=1;b.textContent="もう一度押すと消えます"}}},"この登録を消す"):null);
+}
+/* Pボタン:出す・消す、近くをGoogleマップで探す */
+function parkMenu(){
+  S.inSession=false;const s=size(),w=unpos(s.w/2,s.h/2),c=toLL(w.x,w.y);
+  sheet("コインパーキング",null,
+    h("button",{class:"btn primary wide",onclick:()=>{PKG.on=!PKG.on;LS.set("vh-park",PKG.on?null:"0");closeSheet();drawParks()}},PKG.on?"地図のPを消す":"地図にPを出す"),
+    h("a",{class:"btn wide",style:"display:grid;place-items:center",href:gmPark(c.lat,c.lng),target:"_blank",rel:"noopener"},"この付近をGoogleマップで探す"),
+    h("div",{class:"note"},"地図のPは一部だけです。見つけた所は、地図でその場所を押して「Pコインパーキングを登録」を選ぶと、全員の地図に出ます。"));
+}
+async function addPark(ll,name,memo){
+  const now=new Date().toISOString(),d={parking:true,name,memo,lat:ll.lat,lng:ll.lng,status:"new",visits:[],ward:"",town:"",address:"",phone:"",owner:null,createdAt:now,updatedAt:now,createdBy:S.me};
+  if(!await write(()=>S.db.collection("customers").doc().set(d)))return false;
+  PKG.on=true;LS.set("vh-park",null);closeSheet();drawParks();toast("コインパーキングを登録しました");return true;
+}
+
 /* どこまでも動く地図。国土地理院の地図を表示のたびに読み込み、ピンは緯度・経度で持つ */
 const LAYERS={std:{l:"地図",u:"std",e:"png",max:18},photo:{l:"航空写真",u:"seamlessphoto",e:"jpg",max:18}};
 const M={z:16,cx:0,cy:0,layer:"std",box:null,ptr:new Map(),moved:false,filter:"all",moving:null,list:[],tiles:new Map(),gps:null};
@@ -980,11 +1030,12 @@ function buildBox(){
   const q=h("input",{id:"m-q",type:"search",enterkeyhint:"search",placeholder:"住所・町名で移動","aria-label":"住所・町名で移動"});
   M.roads=h("canvas",{class:"roads",hidden:true});M.rh=h("div",{class:"rhint",hidden:true},"もう少し拡大すると、道路に色が付きます");M.rb=h("button",{class:"rdb",onclick:()=>{RD.on=!RD.on;LS.set("vh-road",RD.on?null:"0");applyView()}},"道路");
   M.lb=h("button",{onclick:()=>{M.layer=M.layer==="std"?"photo":"std";clearTiles();applyView()}});
+  M.parks=h("div",{class:"parks"});M.pb=h("button",{class:"pkb","aria-label":"コインパーキング",onclick:parkMenu},"P");
   M.big=h("button",{class:"bigbtn",onclick:()=>setBig(!M.box.classList.contains("big"))},"広げる");M.today=h("div",{class:"today"});
-  M.box=h("div",{class:"mapbox"},M.tl,M.roads,M.rh,M.dot,M.pins,M.banner,M.wait,M.big,M.today,
+  M.box=h("div",{class:"mapbox"},M.tl,M.roads,M.rh,M.parks,M.dot,M.pins,M.banner,M.wait,M.big,M.today,
     h("form",{class:"msearch",onsubmit:e=>{e.preventDefault();q.blur();goPlace(q.value.trim())}},q),
-    M.undo,h("div",{class:"zoom"},M.lb,M.rb,h("button",{onclick:locate,"aria-label":"現在地へ"},"現在地"),h("button",{"aria-label":"拡大",onclick:()=>zoomMid(1)},"＋"),h("button",{"aria-label":"縮小",onclick:()=>zoomMid(-1)},"−")),
-    h("a",{class:"credit",href:"https://maps.gsi.go.jp/development/ichiran.html",target:"_blank",rel:"noopener"},"地理院タイル"));
+    M.undo,h("div",{class:"zoom"},M.lb,M.rb,M.pb,h("button",{onclick:locate,"aria-label":"現在地へ"},"現在地"),h("button",{"aria-label":"拡大",onclick:()=>zoomMid(1)},"＋"),h("button",{"aria-label":"縮小",onclick:()=>zoomMid(-1)},"−")),
+    h("div",{class:"credit"},h("a",{href:"https://maps.gsi.go.jp/development/ichiran.html",target:"_blank",rel:"noopener"},"地理院タイル")," / P: ",h("a",{href:"https://www.openstreetmap.org/copyright",target:"_blank",rel:"noopener"},"© OpenStreetMap")));
   const b=M.box,ui=e=>e.target.closest(".zoom,.moving,.msearch,.credit,.bigbtn");
   M.at=e=>{const r=b.getBoundingClientRect();return{x:e.clientX-r.left-b.clientLeft,y:e.clientY-r.top-b.clientTop}};
   b.addEventListener("pointerdown",e=>{if(ui(e))return;if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();if(!M.ptr.size)M.moved=false;M.ptr.set(e.pointerId,{...M.at(e),sx:e.clientX,sy:e.clientY});if(M.ptr.size>1)M.moved=true});
@@ -994,6 +1045,7 @@ function buildBox(){
     if(M.moved&&e.detail!==0)return;
     const p=M.at(e),w=unpos(p.x,p.y),ll=toLL(w.x,w.y);
     if(pin&&!M.moving){openPin(pin.dataset.id,e.detail!==0?ll:null);return}
+    const pk=!M.moving&&nearPark(e);if(pk){openPark(pk);return}
     if(!S.db||!S.loaded){toast("読み込みが終わってから押してください");return}
     if(M.moving){movePin(M.moving,ll);return}
     if(M.z<16.5){zoomAt(p.x,p.y,17.5-M.z);toast("拡大しました。家をもう一度タップしてください");return}
@@ -1020,7 +1072,7 @@ let full=0;
 function applyView(quick){
   if(!M.box||!M.box.clientWidth)return;
   M.cx=Math.min(1,Math.max(0,M.cx));M.cy=Math.min(.95,Math.max(.05,M.cy));
-  M.lb.textContent=M.layer==="std"?"航空写真":"地図";drawTiles();drawRoads();clearTimeout(full);if(quick===true){for(const p of M.list){const q=pos(p.x,p.y);p.el.style.transform=`translate(${q.x}px,${q.y}px)`}full=setTimeout(()=>applyView(),140)}else drawPins();drawGps();countsSoon();saveView();
+  M.lb.textContent=M.layer==="std"?"航空写真":"地図";drawTiles();drawRoads();drawParks(quick);clearTimeout(full);if(quick===true){for(const p of M.list){const q=pos(p.x,p.y);p.el.style.transform=`translate(${q.x}px,${q.y}px)`}full=setTimeout(()=>applyView(),140)}else drawPins();drawGps();countsSoon();saveView();
 }
 function clearTiles(){for(const t of M.tiles.values())t.el.remove();M.tiles.clear()}
 function drawTiles(){
